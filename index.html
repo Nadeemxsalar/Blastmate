@@ -6,18 +6,23 @@
 <title>BlastMate — 3D Chess</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-  :root {
+  /* =========================================================
+     PART 2 (CSS) YAHAN PASTE KARNA HAI (is comment ko hata kar)
+     ========================================================= */
+
+:root {
     --bg: #050812;
-    --panel: rgba(11, 17, 32, 0.86);
+    --panel: rgba(11, 17, 32, 0.88);
     --panel-solid: #0d1528;
     --card: rgba(255, 255, 255, 0.04);
     --border: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(245, 196, 81, 0.45);
+    --border-strong: rgba(245, 196, 81, 0.48);
     --gold: #f5c451;
     --gold-soft: rgba(245, 196, 81, 0.16);
     --cyan: #38bdf8;
     --emerald: #22c55e;
     --emerald-soft: rgba(34, 197, 94, 0.18);
+    --orange: #f97316;
     --red: #f43f5e;
     --text: #f1f5f9;
     --muted: #94a3b8;
@@ -49,6 +54,72 @@
     touch-action: none;
   }
 
+  /* ================= RED CHECK DANGER VIGNETTE ================= */
+  #check-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, transparent 54%, rgba(244, 63, 94, 0.42) 100%);
+    transition: opacity 0.35s ease;
+  }
+  #check-vignette.show {
+    opacity: 1;
+    animation: checkPulse 1.3s ease-in-out infinite;
+  }
+  @keyframes checkPulse {
+    0%, 100% { opacity: 0.52; }
+    50% { opacity: 1; }
+  }
+
+  /* ================= LIVE EVALUATION BAR ================= */
+  #eval-wrap {
+    position: fixed;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 8px 6px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  }
+  #eval-bar {
+    position: relative;
+    width: 10px;
+    height: 196px;
+    border-radius: 99px;
+    background: #1b2438;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+  }
+  #eval-fill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 50%;
+    background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+    border-radius: 99px;
+    transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #eval-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--gold);
+    min-width: 30px;
+    text-align: center;
+  }
+
   /* ================= TOP HUD ================= */
   .top-hud {
     position: fixed;
@@ -57,7 +128,7 @@
     right: 14px;
     z-index: 20;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
     pointer-events: none;
@@ -65,6 +136,14 @@
   }
   body.sidebar-open .top-hud {
     right: 334px;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    pointer-events: none;
   }
 
   .hud-pill {
@@ -79,6 +158,34 @@
     border-radius: 15px;
     padding: 7px 12px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  }
+
+  .opening-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(11, 17, 32, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(245, 196, 81, 0.25);
+    border-radius: 99px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: all 0.25s ease;
+  }
+  .opening-pill svg { color: var(--gold); flex-shrink: 0; }
+  .opening-pill.detected {
+    border-color: rgba(245, 196, 81, 0.6);
+    color: var(--gold);
+    background: rgba(18, 27, 48, 0.9);
   }
 
   .brand {
@@ -144,12 +251,13 @@
     display: none;
     align-items: center;
     gap: 6px;
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--cyan);
     font-weight: 700;
-    background: rgba(56, 189, 248, 0.12);
+    background: rgba(56, 189, 248, 0.14);
     padding: 3px 8px;
     border-radius: 99px;
+    white-space: nowrap;
   }
   .ai-badge.show { display: inline-flex; }
   .spinner {
@@ -176,23 +284,11 @@
     border: 1px solid transparent;
     transition: all 0.2s;
   }
-  .clock-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-  }
+  .clock-dot { width: 8px; height: 8px; border-radius: 50%; }
   .clock-dot.w { background: #f8fafc; border: 1px solid #94a3b8; }
   .clock-dot.b { background: #1e293b; border: 1px solid #cbd5e1; }
-  .clock.active {
-    background: var(--gold-soft);
-    border-color: var(--border-strong);
-    color: var(--gold);
-  }
-  .clock.low {
-    background: rgba(244, 63, 94, 0.2);
-    border-color: var(--red);
-    color: #fda4af;
-  }
+  .clock.active { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
+  .clock.low { background: rgba(244, 63, 94, 0.2); border-color: var(--red); color: #fda4af; }
 
   .hud-btn {
     height: 34px;
@@ -222,11 +318,11 @@
     left: 50%;
     transform: translateX(-50%) scale(0.86);
     z-index: 40;
-    padding: 9px 26px;
+    padding: 9px 24px;
     border-radius: 999px;
     font-weight: 800;
-    font-size: 14px;
-    letter-spacing: 1.6px;
+    font-size: 13.5px;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
     pointer-events: none;
     opacity: 0;
@@ -248,7 +344,7 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
   }
   #banner.hint {
-    background: linear-gradient(135deg, rgba(16, 34, 58, 0.95), rgba(12, 48, 38, 0.95));
+    background: linear-gradient(135deg, rgba(16, 34, 58, 0.96), rgba(12, 48, 38, 0.96));
     border: 1px solid #4ade80;
     color: #fef08a;
     box-shadow: 0 0 28px rgba(34, 197, 94, 0.45);
@@ -294,7 +390,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -388,6 +484,90 @@
   }
   .btn.primary:hover { filter: brightness(1.07); }
 
+  /* ================= ELO RATING SELECTOR ================= */
+  .elo-tag {
+    color: var(--gold);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: none;
+    letter-spacing: 0.2px;
+    background: var(--gold-soft);
+    padding: 2px 7px;
+    border-radius: 99px;
+  }
+  .elo-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .elo-btn {
+    padding: 7px 2px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: all 0.18s ease;
+  }
+  .elo-btn span {
+    font-size: 11px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .elo-btn small {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .elo-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+  .elo-btn.active {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 12px rgba(245, 196, 81, 0.22);
+  }
+  .elo-btn.active small { color: #fde68a; }
+
+  /* ================= BOARD COLOR SWATCHES ================= */
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .swatch-btn {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 7px 3px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    transition: all 0.18s ease;
+  }
+  .swatch-btn small { font-size: 9.5px; font-weight: 700; }
+  .swatch-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  }
+  .swatch-btn:hover { background: rgba(255, 255, 255, 0.11); transform: translateY(-1px); }
+  .swatch-btn.active {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .swatch-btn.active .swatch-dot { border-color: var(--gold); }
+
+  /* ================= THREAT RADAR TOGGLE ================= */
   .toggle-lbl {
     display: inline-flex;
     align-items: center;
@@ -400,6 +580,30 @@
   }
   .toggle-lbl input { accent-color: var(--gold); cursor: pointer; }
 
+  .radar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(249, 115, 22, 0.09);
+    border: 1px solid rgba(249, 115, 22, 0.3);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .radar-toggle input { accent-color: var(--orange); width: 15px; height: 15px; cursor: pointer; }
+  .radar-info { display: flex; align-items: center; gap: 7px; }
+  .radar-info small { color: var(--muted); font-weight: 500; font-size: 10.5px; }
+  .radar-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 9px var(--orange);
+  }
+
+  /* ================= CAPTURED & HISTORY ================= */
   .cap-row {
     display: flex;
     align-items: center;
@@ -408,12 +612,7 @@
     gap: 6px;
     padding: 3px 0;
   }
-  .cap-pieces {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
-  }
+  .cap-pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
   .cap-empty { font-size: 11px; color: rgba(148, 163, 184, 0.55); font-style: italic; }
   .adv-badge {
     font-size: 11px;
@@ -468,7 +667,7 @@
     position: fixed;
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 25;
     background: var(--panel);
     backdrop-filter: blur(18px);
@@ -589,7 +788,41 @@
     .brand-text, .divider, #btn-top-quick, #btn-settings-toggle { display: none; }
     .clock { padding: 4px 7px; font-size: 11.5px; }
     .turn-box { font-size: 12px; }
-    #banner { top: 64px; font-size: 12px; padding: 7px 18px; }
+
+    /* Mobile par Evaluation Bar top HUD ke neeche slim horizontal bar ban jayega */
+    #eval-wrap {
+      left: 10px;
+      right: 10px;
+      top: 58px;
+      transform: none;
+      flex-direction: row;
+      padding: 4px 10px;
+      gap: 8px;
+      border-radius: 11px;
+    }
+    #eval-bar {
+      flex: 1;
+      height: 7px;
+      width: auto;
+    }
+    #eval-fill {
+      height: 100% !important;
+      top: 0;
+      bottom: auto;
+      background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
+    }
+
+    .opening-pill {
+      position: fixed;
+      top: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10.5px;
+      padding: 3px 10px;
+      max-width: calc(100vw - 24px);
+    }
+
+    #banner { top: 118px; font-size: 12px; padding: 7px 18px; }
 
     .sidebar {
       top: auto;
@@ -617,26 +850,44 @@
   </div>
 </div>
 
+<!-- 3D WebGL Canvas -->
 <div id="canvas-wrap"></div>
+
+<!-- Red Check Danger Vignette -->
+<div id="check-vignette"></div>
+
+<!-- Live Advantage Evaluation Bar -->
+<div id="eval-wrap" title="Live Position Evaluation">
+  <div id="eval-bar"><div id="eval-fill"></div></div>
+  <div id="eval-num">0.0</div>
+</div>
 
 <!-- Top HUD -->
 <div class="top-hud">
-  <div class="hud-pill">
-    <div class="brand">
-      <div class="brand-logo">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5 18h14v2H5v-2zm1-2L4 7l5 3 3-5 3 5 5-3-2 9H6z"/></svg>
+  <div class="hud-left">
+    <div class="hud-pill">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5 18h14v2H5v-2zm1-2L4 7l5 3 3-5 3 5 5-3-2 9H6z"/></svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">BLASTMATE</span>
+          <span class="brand-sub">3D CHESS</span>
+        </div>
       </div>
-      <div class="brand-text">
-        <span class="brand-name">BLASTMATE</span>
-        <span class="brand-sub">3D CHESS</span>
+      <div class="divider"></div>
+      <div class="turn-box">
+        <span id="turn-dot" class="turn-dot w"></span>
+        <span id="turn-text">White's Turn</span>
       </div>
+      <div id="ai-badge" class="ai-badge"><span class="spinner"></span><span id="ai-badge-txt">AI</span></div>
     </div>
-    <div class="divider"></div>
-    <div class="turn-box">
-      <span id="turn-dot" class="turn-dot w"></span>
-      <span id="turn-text">White's Turn</span>
+
+    <!-- Live Opening Name Detector Pill -->
+    <div id="opening-pill" class="opening-pill" title="Detected Chess Opening">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span id="opening-name">Starting Position</span>
     </div>
-    <div id="ai-badge" class="ai-badge"><span class="spinner"></span>AI</div>
   </div>
 
   <div class="hud-pill" style="gap: 7px;">
@@ -677,6 +928,7 @@
   </div>
 
   <div class="sidebar-body">
+    <!-- Mode + Side + ELO Rating Selector -->
     <div class="card">
       <div class="card-title">Game Mode</div>
       <div class="seg-grid-2">
@@ -689,16 +941,59 @@
           2 Players
         </button>
       </div>
-      <div id="ai-diff-box" style="margin-top:9px;">
-        <div class="card-title" style="margin-bottom:6px;">AI Difficulty</div>
-        <div class="seg-grid-3">
-          <button class="btn" data-diff="1">Easy</button>
-          <button class="btn active" data-diff="2">Medium</button>
-          <button class="btn" data-diff="3">Hard</button>
+
+      <div id="ai-options-box" style="margin-top:9px;">
+        <div class="card-title" style="margin-bottom:5px;">Play As</div>
+        <div class="seg-grid-2" style="margin-bottom:9px;">
+          <button class="btn active" data-side="w">White</button>
+          <button class="btn" data-side="b">Black</button>
+        </div>
+
+        <div class="card-title" style="margin-bottom:6px;">
+          <span>AI Strength (ELO)</span>
+          <span id="elo-label" class="elo-tag">1200 &bull; Club</span>
+        </div>
+        <div class="elo-grid">
+          <button class="elo-btn" data-elo="400"><span>400</span><small>Beg</small></button>
+          <button class="elo-btn" data-elo="800"><span>800</span><small>Cas</small></button>
+          <button class="elo-btn active" data-elo="1200"><span>1200</span><small>Club</small></button>
+          <button class="elo-btn" data-elo="1600"><span>1600</span><small>Pro</small></button>
+          <button class="elo-btn" data-elo="2000"><span>2000</span><small>Mstr</small></button>
         </div>
       </div>
     </div>
 
+    <!-- Live Board Color / Theme Switcher -->
+    <div class="card">
+      <div class="card-title">
+        <span>Board Theme</span>
+        <span id="theme-label" style="color:var(--gold);text-transform:none;font-size:11px;">Royal</span>
+      </div>
+      <div class="swatch-grid">
+        <button class="swatch-btn active" data-theme="royal" title="Royal Marble">
+          <span class="swatch-dot" style="background:linear-gradient(135deg,#eadbc8 50%,#52382b 50%);"></span>
+          <small>Royal</small>
+        </button>
+        <button class="swatch-btn" data-theme="emerald" title="Emerald Tournament">
+          <span class="swatch-dot" style="background:linear-gradient(135deg,#eef0d5 50%,#4a8343 50%);"></span>
+          <small>Green</small>
+        </button>
+        <button class="swatch-btn" data-theme="ocean" title="Ocean Navy">
+          <span class="swatch-dot" style="background:linear-gradient(135deg,#dceeff 50%,#2c5d8a 50%);"></span>
+          <small>Ocean</small>
+        </button>
+        <button class="swatch-btn" data-theme="amethyst" title="Amethyst Royal">
+          <span class="swatch-dot" style="background:linear-gradient(135deg,#efe6fb 50%,#6d469e 50%);"></span>
+          <small>Purple</small>
+        </button>
+        <button class="swatch-btn" data-theme="obsidian" title="Obsidian Gold">
+          <span class="swatch-dot" style="background:linear-gradient(135deg,#cbd5e1 50%,#293040 50%);"></span>
+          <small>Dark</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Camera View + Threat Radar -->
     <div class="card">
       <div class="card-title">
         <span>Camera View</span>
@@ -713,8 +1008,17 @@
           2.5D Top
         </button>
       </div>
+
+      <label class="radar-toggle" style="margin-top:9px;">
+        <div class="radar-info">
+          <span class="radar-dot"></span>
+          <span>Threat Radar <small>(Danger Alert)</small></span>
+        </div>
+        <input type="checkbox" id="chk-radar" checked />
+      </label>
     </div>
 
+    <!-- Match Actions + Copy PGN -->
     <div class="card">
       <div class="card-title">Match Actions</div>
       <div class="seg-grid-2">
@@ -726,13 +1030,18 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
           Hint
         </button>
-        <button id="btn-new" class="btn primary" style="grid-column: span 2;">
+        <button id="btn-pgn" class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy PGN
+        </button>
+        <button id="btn-new" class="btn primary">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           New Match
         </button>
       </div>
     </div>
 
+    <!-- Match Timer -->
     <div class="card">
       <div class="card-title">Match Timer</div>
       <div class="seg-grid-3">
@@ -742,6 +1051,7 @@
       </div>
     </div>
 
+    <!-- Captured Pieces -->
     <div class="card">
       <div class="card-title">Captured Pieces</div>
       <div class="cap-row">
@@ -754,6 +1064,7 @@
       </div>
     </div>
 
+    <!-- Move History -->
     <div class="card" style="flex:1; min-height:130px;">
       <div class="card-title">
         <span>Move History</span>
@@ -806,20 +1117,27 @@
     <div id="go-badge" class="modal-badge"></div>
     <div id="go-title" class="modal-title">CHECKMATE!</div>
     <div id="go-sub" class="modal-sub">White wins!</div>
-    <div class="seg-grid-2" style="gap: 10px;">
+    <div class="seg-grid-2" style="gap: 10px; margin-bottom: 10px;">
       <button id="go-view" class="btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         View Board
       </button>
-      <button id="go-again" class="btn primary">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        Play Again
+      <button id="go-pgn" class="btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy PGN
       </button>
     </div>
+    <button id="go-again" class="btn primary" style="width:100%;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Play Again
+    </button>
   </div>
 </div>
 
 <script>
+  /* ==============================================================
+     PART 3 (JS - PART A) YAHAN PASTE KARNA HAI
+     ============================================================== */
 (() => {
   if (typeof THREE === 'undefined') {
     document.getElementById('fallback-error').style.display = 'flex';
@@ -827,7 +1145,7 @@
   }
 
   /* ==========================================================================
-     0. VECTOR SVG ICONS & UPGRADED LUXURY 2D/2.5D TOKEN ARTWORK
+     0. CONSTANTS, ELO TIERS, OPENING BOOK & HD 2D/2.5D TOKEN ARTWORK
      ========================================================================== */
   const ICONS = {
     soundOn: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
@@ -837,6 +1155,69 @@
   };
 
   const PIECE_NAMES = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+
+  const ELO_TIERS = {
+    400:  { name: 'Beginner', depth: 1, noise: 150, blunder: 0.45, qSearch: false, book: false },
+    800:  { name: 'Casual',   depth: 1, noise: 55,  blunder: 0.16, qSearch: false, book: false },
+    1200: { name: 'Club',     depth: 2, noise: 18,  blunder: 0.04, qSearch: false, book: true  },
+    1600: { name: 'Pro',      depth: 3, noise: 4,   blunder: 0.00, qSearch: false, book: true  },
+    2000: { name: 'Master',   depth: 3, noise: 0,   blunder: 0.00, qSearch: true,  book: true  }
+  };
+
+  // Classic Chess Opening Book (Prefix matched on SAN history)
+  const OPENING_BOOK = [
+    ['e4 e5 Nf3 Nc6 Bb5 a6', 'Ruy Lopez (Morphy Defense)'],
+    ['e4 e5 Nf3 Nc6 Bb5', 'Ruy Lopez'],
+    ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'Italian Game (Giuoco Piano)'],
+    ['e4 e5 Nf3 Nc6 Bc4 Nf6', 'Two Knights Defense'],
+    ['e4 e5 Nf3 Nc6 Bc4', 'Italian Game'],
+    ['e4 e5 Nf3 Nc6 d4', 'Scotch Game'],
+    ['e4 e5 Nf3 Nf6', "Petrov's Defense"],
+    ['e4 e5 Nf3 d6', 'Philidor Defense'],
+    ['e4 e5 f4', "King's Gambit"],
+    ['e4 e5 Nc3', 'Vienna Game'],
+    ['e4 e5 Bc4', "Bishop's Opening"],
+    ['e4 e5', "King's Pawn Game"],
+    ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'Sicilian Najdorf'],
+    ['e4 c5 Nf3 d6 d4', 'Open Sicilian'],
+    ['e4 c5 Nf3 Nc6', 'Sicilian Defense'],
+    ['e4 c5 c3', 'Sicilian Alapin'],
+    ['e4 c5', 'Sicilian Defense'],
+    ['e4 e6 d4 d5', 'French Defense'],
+    ['e4 e6', 'French Defense'],
+    ['e4 c6 d4 d5', 'Caro-Kann Defense'],
+    ['e4 c6', 'Caro-Kann Defense'],
+    ['e4 d5 exd5 Qxd5', 'Scandinavian Defense'],
+    ['e4 d5', 'Scandinavian Defense'],
+    ['e4 d6 d4 Nf6', 'Pirc Defense'],
+    ['e4 Nf6', "Alekhine's Defense"],
+    ['d4 d5 c4 e6', "Queen's Gambit Declined"],
+    ['d4 d5 c4 c6', 'Slav Defense'],
+    ['d4 d5 c4 dxc4', "Queen's Gambit Accepted"],
+    ['d4 d5 c4', "Queen's Gambit"],
+    ['d4 d5 Bf4', 'London System'],
+    ['d4 Nf6 c4 g6 Nc3 Bg7', "King's Indian Defense"],
+    ['d4 Nf6 c4 e6 Nc3 Bb4', 'Nimzo-Indian Defense'],
+    ['d4 Nf6 Bf4', 'London System'],
+    ['d4 Nf6 c4', 'Indian Defense'],
+    ['d4 f5', 'Dutch Defense'],
+    ['d4 d5', "Queen's Pawn Game"],
+    ['c4 e5', 'English Opening (Reversed Sicilian)'],
+    ['c4', 'English Opening'],
+    ['Nf3 d5', 'Reti Opening'],
+    ['Nf3', 'Reti Opening'],
+    ['f4', "Bird's Opening"],
+    ['b3', "Larsen's Opening"]
+  ];
+
+  function detectOpening(history) {
+    if (!history.length) return 'Starting Position';
+    const seq = history.slice(0, 12).map(h => h.san.replace(/[+#]/g, '')).join(' ');
+    for (const [moves, name] of OPENING_BOOK) {
+      if (seq === moves || seq.startsWith(moves + ' ')) return name;
+    }
+    return '';
+  }
 
   function pieceSVG(type, color, size = 20) {
     const fill = color === 'w' ? '#f8fafc' : '#334155';
@@ -861,88 +1242,73 @@
     ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
   }
 
-  // Premium High-Contrast Glossy 2D/2.5D Medallion Artwork (384x384 HD)
+  function makeMarbleTex(base, vein, seed) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = vein; ctx.globalAlpha = 0.16;
+    for (let i = 0; i < 14; i++) {
+      ctx.lineWidth = 1 + (i % 3); ctx.beginPath();
+      let x = (i * 53 + seed) % 256, y = 0; ctx.moveTo(x, y);
+      for (let s = 1; s <= 6; s++) { x += Math.sin(s * 1.4 + i + seed) * 26; y = s * 44; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+
+  function makeFlatTileTex(baseHex, borderHex, lightTone) {
+    const sz = 256, cv = document.createElement('canvas');
+    cv.width = sz; cv.height = sz;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, sz, sz);
+    g.addColorStop(0, lightTone); g.addColorStop(1, baseHex);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
+    ctx.strokeStyle = borderHex; ctx.lineWidth = 6; ctx.strokeRect(3, 3, sz - 6, sz - 6);
+    const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+
+  // HD Glossy 2D/2.5D Medallion Token Texture (384x384)
   function makeTopTokenTex(type, color) {
     const sz = 384, cv = document.createElement('canvas');
     cv.width = sz; cv.height = sz;
     const ctx = cv.getContext('2d'), isW = color === 'w';
     const cx = sz / 2, cy = sz / 2;
 
-    // 1. Rich outer metallic bezel ring
     const outerGrad = ctx.createLinearGradient(0, 0, sz, sz);
-    if (isW) {
-      outerGrad.addColorStop(0, '#fff7dc');
-      outerGrad.addColorStop(0.5, '#e2b24f');
-      outerGrad.addColorStop(1, '#9c6e1b');
-    } else {
-      outerGrad.addColorStop(0, '#7c8ea8');
-      outerGrad.addColorStop(0.5, '#334155');
-      outerGrad.addColorStop(1, '#0f172a');
-    }
+    if (isW) { outerGrad.addColorStop(0, '#fff7dc'); outerGrad.addColorStop(0.5, '#e2b24f'); outerGrad.addColorStop(1, '#9c6e1b'); }
+    else { outerGrad.addColorStop(0, '#7c8ea8'); outerGrad.addColorStop(0.5, '#334155'); outerGrad.addColorStop(1, '#0f172a'); }
     ctx.fillStyle = outerGrad;
     ctx.beginPath(); ctx.arc(cx, cy, sz * 0.49, 0, Math.PI * 2); ctx.fill();
 
-    // 2. Inner luxury enamel disc with soft depth radial gradient
     const g = ctx.createRadialGradient(sz * 0.36, sz * 0.30, 18, cx, cy, sz * 0.46);
-    if (isW) {
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.65, '#f6efe0');
-      g.addColorStop(1, '#d8c5a1');
-    } else {
-      g.addColorStop(0, '#36435e');
-      g.addColorStop(0.62, '#1d2538');
-      g.addColorStop(1, '#0d121e');
-    }
+    if (isW) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.65, '#f6efe0'); g.addColorStop(1, '#d8c5a1'); }
+    else { g.addColorStop(0, '#36435e'); g.addColorStop(0.62, '#1d2538'); g.addColorStop(1, '#0d121e'); }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, sz * 0.445, 0, Math.PI * 2); ctx.fill();
 
-    // 3. Subtle inner accent groove
     ctx.strokeStyle = isW ? 'rgba(202, 150, 56, 0.55)' : 'rgba(148, 163, 184, 0.38)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(cx, cy, sz * 0.41, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, sz * 0.41, 0, Math.PI * 2); ctx.stroke();
 
-    // 4. Soft top crescent glass highlight for vibrant app polish
     const gloss = ctx.createLinearGradient(0, sz * 0.06, 0, sz * 0.48);
     gloss.addColorStop(0, isW ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.22)');
     gloss.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gloss;
-    ctx.beginPath();
-    ctx.ellipse(cx, sz * 0.25, sz * 0.32, sz * 0.16, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, sz * 0.25, sz * 0.32, sz * 0.16, 0, 0, Math.PI * 2); ctx.fill();
 
-    // 5. Crisp Sculpted Staunton Piece Silhouette with depth shadow & dual-tone trim
-    ctx.save();
-    ctx.translate(cx, cy + 8);
-    ctx.scale(1.42, 1.42);
-
+    ctx.save(); ctx.translate(cx, cy + 8); ctx.scale(1.42, 1.42);
     const pieceGrad = ctx.createLinearGradient(0, -76, 0, 58);
-    if (isW) {
-      pieceGrad.addColorStop(0, '#2a3449');
-      pieceGrad.addColorStop(1, '#0f172a');
-    } else {
-      pieceGrad.addColorStop(0, '#ffffff');
-      pieceGrad.addColorStop(0.75, '#e8e0cf');
-      pieceGrad.addColorStop(1, '#cbb997');
-    }
-    ctx.fillStyle = pieceGrad;
-    ctx.strokeStyle = isW ? '#d4a146' : '#0f172a';
-    ctx.lineWidth = 3.2;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
+    if (isW) { pieceGrad.addColorStop(0, '#2a3449'); pieceGrad.addColorStop(1, '#0f172a'); }
+    else { pieceGrad.addColorStop(0, '#ffffff'); pieceGrad.addColorStop(0.75, '#e8e0cf'); pieceGrad.addColorStop(1, '#cbb997'); }
+    ctx.fillStyle = pieceGrad; ctx.strokeStyle = isW ? '#d4a146' : '#0f172a';
+    ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.shadowColor = isW ? 'rgba(15,23,42,0.28)' : 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 5;
+    ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
 
     const drawBasePedestal = (y = 39, w = 86) => {
-      rRect(ctx, -w / 2, y, w, 17, 7);
-      ctx.fill(); ctx.stroke();
-      // Subtle metallic collar line right above pedestal
-      ctx.save();
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      rRect(ctx, -w / 2, y, w, 17, 7); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.fillStyle = isW ? '#e3b24f' : '#94a3b8';
-      rRect(ctx, -w * 0.38, y - 7, w * 0.76, 5.5, 3);
-      ctx.fill();
-      ctx.restore();
+      rRect(ctx, -w * 0.38, y - 7, w * 0.76, 5.5, 3); ctx.fill(); ctx.restore();
     };
 
     if (type === 'p') {
@@ -955,78 +1321,41 @@
       ctx.lineTo(-8,-56); ctx.lineTo(8,-56); ctx.lineTo(8,-39); ctx.lineTo(19,-39);
       ctx.lineTo(19,-56); ctx.lineTo(38,-56); ctx.lineTo(38,-22); ctx.lineTo(26,-13);
       ctx.lineTo(29,36); ctx.lineTo(-29,36); ctx.lineTo(-26,-13); ctx.lineTo(-38,-22);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      drawBasePedestal(39, 86);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); drawBasePedestal(39, 86);
     } else if (type === 'n') {
       ctx.beginPath();
       ctx.moveTo(-33,36); ctx.quadraticCurveTo(-35,-6,-11,-25); ctx.lineTo(-37,-15);
       ctx.quadraticCurveTo(-48,-21,-38,-35); ctx.lineTo(-9,-57); ctx.lineTo(-2,-72);
-      ctx.lineTo(12,-56); ctx.bezierCurveTo(45,-48,49,-4,33,36); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.save();
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.fillStyle = isW ? '#f6efe0' : '#1e293b';
-      ctx.beginPath(); ctx.arc(-14,-39,5,0,Math.PI*2); ctx.fill();
-      ctx.restore();
+      ctx.lineTo(12,-56); ctx.bezierCurveTo(45,-48,49,-4,33,36); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = isW ? '#f6efe0' : '#1e293b'; ctx.beginPath(); ctx.arc(-14,-39,5,0,Math.PI*2); ctx.fill(); ctx.restore();
       drawBasePedestal(39, 86);
     } else if (type === 'b') {
       ctx.beginPath(); ctx.arc(0,-66,10.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0,-52); ctx.bezierCurveTo(-37,-35,-40,8,-21,34);
-      ctx.lineTo(21,34); ctx.bezierCurveTo(40,8,37,-35,0,-52); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.save();
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.strokeStyle = isW ? '#f6efe0' : '#1b2336';
-      ctx.lineWidth = 9.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(26,-29); ctx.lineTo(-4,-2); ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(0,-52); ctx.bezierCurveTo(-37,-35,-40,8,-21,34);
+      ctx.lineTo(21,34); ctx.bezierCurveTo(40,8,37,-35,0,-52); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = isW ? '#f6efe0' : '#1b2336'; ctx.lineWidth = 9.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(26,-29); ctx.lineTo(-4,-2); ctx.stroke(); ctx.restore();
       drawBasePedestal(38, 86);
     } else if (type === 'q') {
-      [[-46,-36],[-22,-53],[0,-59],[22,-53],[46,-36]].forEach(([x,y]) => {
-        ctx.beginPath(); ctx.arc(x,y,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      });
-      ctx.beginPath();
-      ctx.moveTo(-44,-24); ctx.lineTo(-21,5); ctx.lineTo(-19,-41); ctx.lineTo(0,-3);
+      [[-46,-36],[-22,-53],[0,-59],[22,-53],[46,-36]].forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,8,0,Math.PI*2); ctx.fill(); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(-44,-24); ctx.lineTo(-21,5); ctx.lineTo(-19,-41); ctx.lineTo(0,-3);
       ctx.lineTo(0,-47); ctx.lineTo(0,-3); ctx.lineTo(19,-41); ctx.lineTo(21,5);
-      ctx.lineTo(44,-24); ctx.lineTo(32,35); ctx.lineTo(-32,35); ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.lineTo(44,-24); ctx.lineTo(32,35); ctx.lineTo(-32,35); ctx.closePath(); ctx.fill(); ctx.stroke();
       drawBasePedestal(39, 86);
     } else if (type === 'k') {
       ctx.beginPath(); ctx.rect(-6.5,-75,13,32); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.rect(-20,-65,40,12); ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-32,35); ctx.bezierCurveTo(-54,8,-48,-33,-21,-33);
+      ctx.beginPath(); ctx.moveTo(-32,35); ctx.bezierCurveTo(-54,8,-48,-33,-21,-33);
       ctx.bezierCurveTo(-9,-33,-4,-21,0,-13); ctx.bezierCurveTo(4,-21,9,-33,21,-33);
-      ctx.bezierCurveTo(48,-33,54,8,32,35); ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.bezierCurveTo(48,-33,54,8,32,35); ctx.closePath(); ctx.fill(); ctx.stroke();
       drawBasePedestal(39, 86);
     }
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
-    return tex;
-  }
-
-  // Attractive 2D Tournament Square Texture (subtle bevel + crisp woven sheen)
-  function makeFlatTileTex(baseHex, borderHex, lightTone) {
-    const sz = 256, cv = document.createElement('canvas');
-    cv.width = sz; cv.height = sz;
-    const ctx = cv.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, sz, sz);
-    g.addColorStop(0, lightTone);
-    g.addColorStop(1, baseHex);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, sz, sz);
-
-    // Soft inner bevel line for crisp board grid feel
-    ctx.strokeStyle = borderHex;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(3, 3, sz - 6, sz - 6);
-
-    const tex = new THREE.CanvasTexture(cv);
-    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
@@ -1057,12 +1386,9 @@
       const t = ctx.currentTime;
       [659.25, 987.77].forEach((freq, i) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(freq, t + i * 0.08);
-        g.gain.setValueAtTime(0.15, t + i * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.28);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.30);
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, t + i * 0.08);
+        g.gain.setValueAtTime(0.15, t + i * 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.28);
+        o.connect(g); g.connect(ctx.destination); o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.30);
       });
     }
     move() {
@@ -1129,7 +1455,7 @@
   }
 
   /* ==========================================================================
-     2. COMPLETE FIDE CHESS ENGINE + MINIMAX ALPHA-BETA AI
+     2. COMPLETE FIDE CHESS ENGINE + 400–2000 ELO AI + THREAT RADAR + PGN
      ========================================================================== */
   const FILES = ['a','b','c','d','e','f','g','h'];
   const VALS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
@@ -1139,7 +1465,8 @@
     b: [[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],
     r: [[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
     q: [[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
-    k: [[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]]
+    k: [[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]],
+    kEnd: [[-50,-40,-30,-20,-20,-30,-40,-50],[-30,-20,-10,0,0,-10,-20,-30],[-30,-10,20,30,30,20,-10,-30],[-30,-10,30,40,40,30,-10,-30],[-30,-10,30,40,40,30,-10,-30],[-30,-10,20,30,30,20,-10,-30],[-30,-30,0,0,0,0,-30,-30],[-50,-30,-30,-30,-30,-30,-30,-50]]
   };
 
   class ChessEngine {
@@ -1182,42 +1509,58 @@
       }
       return null;
     }
-    isSquareAttacked(board, r, c, by) {
+    // Returns lowest attacker value attacking (r, c), or Infinity if not attacked
+    minAttackerVal(board, r, c, by) {
+      let minV = Infinity;
       const pd = by === 'w' ? 1 : -1;
       for (const dc of [-1, 1]) {
         const pr = r + pd, pc = c + dc;
-        if (this.inBounds(pr, pc) && board[pr][pc]?.color === by && board[pr][pc]?.type === 'p') return true;
+        if (this.inBounds(pr, pc) && board[pr][pc]?.color === by && board[pr][pc]?.type === 'p') return VALS.p;
       }
       for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
         const nr = r + dr, nc = c + dc;
-        if (this.inBounds(nr, nc) && board[nr][nc]?.color === by && board[nr][nc]?.type === 'n') return true;
-      }
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const nr = r + dr, nc = c + dc;
-        if (this.inBounds(nr, nc) && board[nr][nc]?.color === by && board[nr][nc]?.type === 'k') return true;
-      }
-      for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-        let nr = r + dr, nc = c + dc;
-        while (this.inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p) { if (p.color === by && (p.type === 'r' || p.type === 'q')) return true; break; }
-          nr += dr; nc += dc;
-        }
+        if (this.inBounds(nr, nc) && board[nr][nc]?.color === by && board[nr][nc]?.type === 'n') minV = Math.min(minV, VALS.n);
       }
       for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
         let nr = r + dr, nc = c + dc;
         while (this.inBounds(nr, nc)) {
           const p = board[nr][nc];
-          if (p) { if (p.color === by && (p.type === 'b' || p.type === 'q')) return true; break; }
+          if (p) { if (p.color === by && (p.type === 'b' || p.type === 'q')) minV = Math.min(minV, VALS[p.type]); break; }
           nr += dr; nc += dc;
         }
       }
-      return false;
+      for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        let nr = r + dr, nc = c + dc;
+        while (this.inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) { if (p.color === by && (p.type === 'r' || p.type === 'q')) minV = Math.min(minV, VALS[p.type]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (this.inBounds(nr, nc) && board[nr][nc]?.color === by && board[nr][nc]?.type === 'k') minV = Math.min(minV, VALS.k);
+      }
+      return minV;
     }
+    isSquareAttacked(board, r, c, by) { return this.minAttackerVal(board, r, c, by) < Infinity; }
     isInCheck(color, board = this.board) {
       const k = this.findKing(board, color);
       return k ? this.isSquareAttacked(board, k.r, k.c, color === 'w' ? 'b' : 'w') : false;
+    }
+    // Smart Threat Radar: Finds pieces of `color` that are hanging OR attacked by a cheaper piece!
+    getThreatenedSquares(color) {
+      const opp = color === 'w' ? 'b' : 'w', list = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = this.board[r][c];
+        if (!p || p.color !== color || p.type === 'k') continue;
+        const att = this.minAttackerVal(this.board, r, c, opp);
+        if (att === Infinity) continue;
+        const def = this.minAttackerVal(this.board, r, c, color);
+        if (def === Infinity || att < VALS[p.type]) list.push({ r, c });
+      }
+      return list;
     }
     _nextCastling(cr, move, piece) {
       const n = { ...cr };
@@ -1387,6 +1730,19 @@
       this.lastMove = s.lastMove; this.status = s.status;
       return true;
     }
+    getPGN(whiteName = 'White', blackName = 'Black') {
+      const res = this.status.state === 'checkmate' || this.status.state === 'timeout'
+        ? (this.status.winner === 'w' ? '1-0' : '0-1')
+        : (this.status.state === 'draw' ? '1/2-1/2' : '*');
+      const d = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+      let movesStr = '';
+      for (let i = 0; i < this.history.length; i += 2) {
+        movesStr += `${Math.floor(i / 2) + 1}. ${this.history[i].san}`;
+        if (this.history[i + 1]) movesStr += ` ${this.history[i + 1].san} `;
+        else movesStr += ' ';
+      }
+      return `[Event "BlastMate 3D Match"]\n[Date "${d}"]\n[White "${whiteName}"]\n[Black "${blackName}"]\n[Result "${res}"]\n\n${movesStr.trim()} ${res}`.trim();
+    }
     _isInsufficientMaterial() {
       const list = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
@@ -1398,15 +1754,61 @@
       if (list.length === 2 && list[0].type === 'b' && list[1].type === 'b' && list[0].color !== list[1].color && list[0].sq === list[1].sq) return true;
       return false;
     }
-    _eval(board) {
-      let sc = 0;
+    evaluate(board = this.board) {
+      let sc = 0, majorMinor = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (p && p.type !== 'p' && p.type !== 'k') majorMinor++;
+      }
+      const isEnd = majorMinor <= 6;
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const p = board[r][c]; if (!p) continue;
-        sc += (p.color === 'w' ? 1 : -1) * (VALS[p.type] + PST[p.type][p.color === 'w' ? r : 7 - r][c]);
+        const tbl = (p.type === 'k' && isEnd) ? PST.kEnd : PST[p.type];
+        sc += (p.color === 'w' ? 1 : -1) * (VALS[p.type] + tbl[p.color === 'w' ? r : 7 - r][c]);
       }
       return sc;
     }
-    _minimax(board, cr, ep, depth, alpha, beta, maxing) {
+    // Quiescence Search (2000 ELO Master Tier — eliminates tactical capture blunders)
+    _quiescence(board, cr, ep, alpha, beta, maxing, qDepth) {
+      const stand = this.evaluate(board);
+      if (qDepth <= 0) return stand;
+      if (maxing) {
+        if (stand >= beta) return beta;
+        if (stand > alpha) alpha = stand;
+      } else {
+        if (stand <= alpha) return alpha;
+        if (stand < beta) beta = stand;
+      }
+      const col = maxing ? 'w' : 'b', caps = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (p && p.color === col) {
+          for (const m of this.getPseudoMoves(r, c, board, cr, ep)) {
+            if (!m.capture && !m.promotion) continue;
+            const nb = this._simulate(board, m);
+            if (!this.isInCheck(col, nb)) caps.push({ m, nb, p });
+          }
+        }
+      }
+      caps.sort((a, b) => ((b.m.capture ? VALS[b.m.capture.type] : 0) - VALS[b.p.type]) -
+                          ((a.m.capture ? VALS[a.m.capture.type] : 0) - VALS[a.p.type]));
+      if (maxing) {
+        for (const { m, nb, p } of caps) {
+          const v = this._quiescence(nb, this._nextCastling(cr, m, p), null, alpha, beta, false, qDepth - 1);
+          if (v >= beta) return beta;
+          if (v > alpha) alpha = v;
+        }
+        return alpha;
+      } else {
+        for (const { m, nb, p } of caps) {
+          const v = this._quiescence(nb, this._nextCastling(cr, m, p), null, alpha, beta, true, qDepth - 1);
+          if (v <= alpha) return alpha;
+          if (v < beta) beta = v;
+        }
+        return beta;
+      }
+    }
+    _minimax(board, cr, ep, depth, alpha, beta, maxing, useQ) {
       const col = maxing ? 'w' : 'b', nodes = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const p = board[r][c];
@@ -1418,53 +1820,70 @@
         }
       }
       if (!nodes.length) return this.isInCheck(col, board) ? (maxing ? -90000 - depth * 100 : 90000 + depth * 100) : 0;
-      if (depth === 0) return this._eval(board);
-      nodes.sort((a, b) => ((b.m.capture ? VALS[b.m.capture.type] * 10 : 0) + (b.m.promotion ? 800 : 0)) -
-                           ((a.m.capture ? VALS[a.m.capture.type] * 10 : 0) + (a.m.promotion ? 800 : 0)));
+      if (depth === 0) return useQ ? this._quiescence(board, cr, ep, alpha, beta, maxing, 3) : this.evaluate(board);
+      nodes.sort((a, b) => ((b.m.capture ? VALS[b.m.capture.type] * 10 - VALS[b.p.type] : 0) + (b.m.promotion ? 800 : 0)) -
+                           ((a.m.capture ? VALS[a.m.capture.type] * 10 - VALS[a.p.type] : 0) + (a.m.promotion ? 800 : 0)));
       if (maxing) {
         let best = -Infinity;
         for (const { m, nb, p } of nodes) {
-          const v = this._minimax(nb, this._nextCastling(cr, m, p), m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, depth - 1, alpha, beta, false);
+          const v = this._minimax(nb, this._nextCastling(cr, m, p), m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, depth - 1, alpha, beta, false, useQ);
           if (v > best) best = v; if (v > alpha) alpha = v; if (beta <= alpha) break;
         }
         return best;
       } else {
         let best = Infinity;
         for (const { m, nb, p } of nodes) {
-          const v = this._minimax(nb, this._nextCastling(cr, m, p), m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, depth - 1, alpha, beta, true);
+          const v = this._minimax(nb, this._nextCastling(cr, m, p), m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, depth - 1, alpha, beta, true, useQ);
           if (v < best) best = v; if (v < beta) beta = v; if (beta <= alpha) break;
         }
         return best;
       }
     }
-    getBestMove(diff = 2) {
+    getBestMove(elo = 1200) {
+      const cfg = ELO_TIERS[elo] || ELO_TIERS[1200];
       const moves = this.getAllLegalMoves(this.turn); if (!moves.length) return null;
+
+      // Natural opening variety for 1200+ ELO on first 2 plies
+      if (cfg.book && this.history.length < 2) {
+        const good = moves.filter(m =>
+          (m.from.r === 6 && (m.from.c === 4 || m.from.c === 3 || m.from.c === 2) && m.to.r === 4) ||
+          (m.from.r === 1 && (m.from.c === 4 || m.from.c === 3 || m.from.c === 2) && m.to.r === 3) ||
+          (this.board[m.from.r][m.from.c].type === 'n' && (m.to.c === 5 || m.to.c === 2))
+        );
+        if (good.length) return good[Math.floor(Math.random() * good.length)];
+      }
+
+      // Beginner / Casual natural imperfection
+      if (cfg.blunder > 0 && Math.random() < cfg.blunder) {
+        return moves[Math.floor(Math.random() * moves.length)];
+      }
+
       moves.sort((a, b) => ((b.capture ? VALS[b.capture.type] : 0) + (b.promotion ? 800 : 0)) -
                            ((a.capture ? VALS[a.capture.type] : 0) + (a.promotion ? 800 : 0)));
-      if (diff === 1 && Math.random() < 0.34) {
-        const pool = moves.slice(0, Math.min(6, moves.length));
-        return pool[Math.floor(Math.random() * pool.length)];
-      }
-      const depth = diff === 1 ? 1 : diff === 2 ? 2 : 3;
+
       const maxing = this.turn === 'w';
       let bestScore = maxing ? -Infinity : Infinity, bestList = [];
       for (const m of moves) {
         const p = this.board[m.from.r][m.from.c];
-        const sc = this._minimax(this._simulate(this.board, m), this._nextCastling(this.castling, m, p),
-          m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, depth - 1, -Infinity, Infinity, !maxing);
+        let sc = this._minimax(this._simulate(this.board, m), this._nextCastling(this.castling, m, p),
+          m.doublePawn ? { r:(m.from.r+m.to.r)/2, c:m.from.c } : null, cfg.depth - 1, -Infinity, Infinity, !maxing, cfg.qSearch);
+        if (cfg.noise > 0) sc += (Math.random() * 2 - 1) * cfg.noise;
         if (maxing) {
-          if (sc > bestScore + 1) { bestScore = sc; bestList = [m]; }
-          else if (Math.abs(sc - bestScore) <= 1) bestList.push(m);
+          if (sc > bestScore + 2) { bestScore = sc; bestList = [m]; }
+          else if (Math.abs(sc - bestScore) <= 2) bestList.push(m);
         } else {
-          if (sc < bestScore - 1) { bestScore = sc; bestList = [m]; }
-          else if (Math.abs(sc - bestScore) <= 1) bestList.push(m);
+          if (sc < bestScore - 2) { bestScore = sc; bestList = [m]; }
+          else if (Math.abs(sc - bestScore) <= 2) bestList.push(m);
         }
       }
       return bestList[Math.floor(Math.random() * bestList.length)];
     }
   }
 
-  /* ==========================================================================
+  /* ==============================================================
+     PART 4 (JS - PART B) PART 3 KE THEEK NEECHE PASTE KARNA HAI
+     ============================================================== */
+/* ==========================================================================
      3. SMOOTH 3D ORBIT & AUTO-FIT 2.5D TOP-DOWN CAMERA CONTROLLER
      ========================================================================== */
   class SmoothOrbitCamera {
@@ -1476,7 +1895,7 @@
       this.phi = 0.80; this.curPhi = 0.80;
       this.radius = 14.2; this.curRadius = 14.2;
       this.fov = 44; this.curFov = 44;
-      this.minRadius = 6.0; this.maxRadius = 48.0;
+      this.minRadius = 6.0; this.maxRadius = 52.0;
 
       this.pointers = new Map(); this.prevPinch = 0;
       this.isDragging = false; this.dragMoved = 0;
@@ -1526,7 +1945,7 @@
       const pts = Array.from(this.pointers.values());
       return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
-    computeFitRadius(fovDeg, boardHalfExtent, fillX = 0.92, fillY = 0.78) {
+    computeFitRadius(fovDeg, boardHalfExtent, fillX = 0.92, fillY = 0.76) {
       const vFov = THREE.MathUtils.degToRad(fovDeg);
       const tanV = Math.tan(vFov / 2);
       const tanH = tanV * this.camera.aspect;
@@ -1536,7 +1955,7 @@
       let diff = ((theta - this.theta + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diff < -Math.PI) diff += Math.PI * 2;
       this.theta += diff; this.phi = phi; this.radius = radius; this.fov = fov;
-      this.maxRadius = Math.max(44, radius * 1.55);
+      this.maxRadius = Math.max(46, radius * 1.55);
       this.target.copy(targetVec); this.lockRotationOnly = lockRot;
     }
     focusWorldPoint(pos, sideSign = 1) {
@@ -1568,7 +1987,7 @@
   }
 
   /* ==========================================================================
-     4. SCULPTED 3D STAUNTON PIECES + ATTRACTIVE 2D/2.5D MEDALLION TOKENS
+     4. SCULPTED 3D STAUNTON PIECES + GLOSSY 2.5D MEDALLION TOKENS
      ========================================================================== */
   class PieceFactory {
     constructor() {
@@ -1585,15 +2004,10 @@
         this.flatMats[col] = {};
         const sideM = new THREE.MeshStandardMaterial({
           color: col === 'w' ? 0xd4a448 : 0x1e293b,
-          roughness: 0.26,
-          metalness: col === 'w' ? 0.65 : 0.45
+          roughness: 0.26, metalness: col === 'w' ? 0.65 : 0.45
         });
         for (const t of ['p','r','n','b','q','k']) {
-          const topM = new THREE.MeshStandardMaterial({
-            map: makeTopTokenTex(t, col),
-            roughness: 0.20,
-            metalness: 0.08
-          });
+          const topM = new THREE.MeshStandardMaterial({ map: makeTopTokenTex(t, col), roughness: 0.20, metalness: 0.08 });
           this.flatMats[col][t] = [sideM, topM, sideM];
         }
       }
@@ -1618,16 +2032,13 @@
       const knightHead = new THREE.ExtrudeGeometry(kShape, { depth: 0.24, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.045, bevelThickness: 0.045 });
       knightHead.translate(0, 0, -0.12); knightHead.computeVertexNormals();
 
+      // Resculpted Staunton Bishop (Unth) with deep carved diagonal mitre notch
       const bishopBase = this._lathe([[0.01,0],[0.38,0],[0.39,0.07],[0.34,0.14],[0.27,0.22],[0.20,0.48],[0.15,0.78],[0.25,0.85],[0.26,0.89],[0.18,0.94],[0.01,0.94]]);
       const bShape = new THREE.Shape();
-      bShape.moveTo(-0.14, 0.92);
-      bShape.bezierCurveTo(-0.28, 1.08, -0.24, 1.35, 0.0, 1.56);
+      bShape.moveTo(-0.14, 0.92); bShape.bezierCurveTo(-0.28, 1.08, -0.24, 1.35, 0.0, 1.56);
       bShape.bezierCurveTo(0.12, 1.48, 0.18, 1.39, 0.21, 1.32);
-      bShape.lineTo(0.01, 1.13);
-      bShape.lineTo(0.07, 1.07);
-      bShape.lineTo(0.24, 1.22);
-      bShape.bezierCurveTo(0.26, 1.08, 0.22, 0.97, 0.14, 0.92);
-      bShape.closePath();
+      bShape.lineTo(0.01, 1.13); bShape.lineTo(0.07, 1.07); bShape.lineTo(0.24, 1.22);
+      bShape.bezierCurveTo(0.26, 1.08, 0.22, 0.97, 0.14, 0.92); bShape.closePath();
       const bishopMitre = new THREE.ExtrudeGeometry(bShape, { depth: 0.20, bevelEnabled: true, bevelSegments: 5, steps: 1, bevelSize: 0.065, bevelThickness: 0.065 });
       bishopMitre.translate(0, 0, -0.10); bishopMitre.computeVertexNormals();
 
@@ -1659,8 +2070,7 @@
         h.rotation.y = color === 'w' ? Math.PI / 2 : -Math.PI / 2;
         mesh3D.add(b, h);
       } else if (type === 'b') {
-        const base = new THREE.Mesh(this.geos.bishopBase, mat);
-        const mitre = new THREE.Mesh(this.geos.bishopMitre, mat);
+        const base = new THREE.Mesh(this.geos.bishopBase, mat), mitre = new THREE.Mesh(this.geos.bishopMitre, mat);
         base.castShadow = base.receiveShadow = mitre.castShadow = mitre.receiveShadow = true;
         mitre.rotation.y = color === 'w' ? -0.25 : Math.PI - 0.25;
         const collar = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.026, 10, 24), acc);
@@ -1685,11 +2095,9 @@
         mesh3D.add(cv, ch);
       }
 
-      // Upgraded 2D/2.5D Glossy Token with subtle drop-shadow & metallic bezel rim
       const meshFlat = new THREE.Group();
       const shadow = new THREE.Mesh(this.tokenShadowGeo, this.tokenShadowMat);
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(0.03, 0.012, 0.04);
+      shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.03, 0.012, 0.04);
       const disc = new THREE.Mesh(this.tokenGeo, this.flatMats[color][type]);
       disc.position.y = 0.08; disc.castShadow = disc.receiveShadow = true;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.452, 0.02, 10, 36), acc);
@@ -1704,8 +2112,10 @@
   }
 
   /* ==========================================================================
-     5. MAIN BLASTMATE 3D CHESS APPLICATION
+     5. MAIN BLASTMATE APPLICATION (5 THEMES, ELO AI, THREAT RADAR, EVAL, HINT)
      ========================================================================== */
+  const BOARD_THEME_NAMES = { royal: 'Royal Marble', emerald: 'Emerald Green', ocean: 'Ocean Navy', amethyst: 'Amethyst Purple', obsidian: 'Obsidian Dark' };
+
   class BlastMateApp {
     constructor() {
       this.engine = new ChessEngine();
@@ -1713,20 +2123,19 @@
       this.factory = new PieceFactory();
 
       this.SQ = 1.12; this.TOP = 0.22;
-      this.mode = 'ai'; this.aiDiff = 2; this.aiColor = 'b';
-      this.autoFlip = false; this.aiReqId = 0;
+      this.mode = 'ai'; this.playerColor = 'w'; this.aiColor = 'b';
+      this.elo = 1200; this.autoFlip = false; this.aiReqId = 0;
       this.camPreset = 'white'; this.flatMode = false;
+      this.boardTheme = 'royal'; this.threatRadar = true;
+      this.lastOpening = 'Starting Position';
 
       this.baseTime = 600; this.timers = { w: 600, b: 600 }; this.timerRunning = false;
       this.selectedSq = null; this.validMoves = []; this.pendingPromo = null; this.isBusy = false;
-
-      // Smart Animated Hint State
-      this.hintMove = null;
-      this.hintAnim = null;
+      this.hintMove = null; this.hintAnim = null;
 
       this.pieceMeshes = new Map(); this.squareMeshes = [];
       this.piecesGrp = new THREE.Group(); this.markerGrp = new THREE.Group();
-      this.hintGrp = new THREE.Group(); this.fxGrp = new THREE.Group();
+      this.radarGrp = new THREE.Group(); this.hintGrp = new THREE.Group(); this.fxGrp = new THREE.Group();
 
       this.moveAnims = []; this.particles = []; this.shockwaves = []; this.beams = [];
       this.kingExplode = null; this.shake = 0; this.timeScale = 1;
@@ -1783,21 +2192,7 @@
       this.dangerLight = new THREE.PointLight(0xff2a44, 0, 9);
       this.dangerLight.position.set(0, 2.5, 0); this.scene.add(this.dangerLight);
 
-      this.scene.add(this.piecesGrp, this.markerGrp, this.hintGrp, this.fxGrp);
-    }
-
-    _marbleTex(base, vein, seed) {
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = vein; ctx.globalAlpha = 0.16;
-      for (let i = 0; i < 14; i++) {
-        ctx.lineWidth = 1 + (i % 3); ctx.beginPath();
-        let x = (i * 53 + seed) % 256, y = 0; ctx.moveTo(x, y);
-        for (let s = 1; s <= 6; s++) { x += Math.sin(s * 1.4 + i + seed) * 26; y = s * 44; ctx.lineTo(x, y); }
-        ctx.stroke();
-      }
-      const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
+      this.scene.add(this.piecesGrp, this.markerGrp, this.radarGrp, this.hintGrp, this.fxGrp);
     }
 
     _frameTex() {
@@ -1827,21 +2222,47 @@
       frame.position.y = -0.02; frame.receiveShadow = frame.castShadow = true;
       this.scene.add(frame);
 
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(fSpan + 0.08, 0.05, fSpan + 0.08), new THREE.MeshBasicMaterial({ color: 0xd4a349, transparent: true, opacity: 0.42 }));
+      this.trimMat = new THREE.MeshBasicMaterial({ color: 0xd4a349, transparent: true, opacity: 0.44 });
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(fSpan + 0.08, 0.05, fSpan + 0.08), this.trimMat);
       trim.position.y = -0.22; this.scene.add(trim);
 
-      this.sqMats = {
-        classicLight: new THREE.MeshStandardMaterial({ map: this._marbleTex('#eadbc8', '#bfa78a', 7), roughness: 0.28, metalness: 0.08 }),
-        classicDark: new THREE.MeshStandardMaterial({ map: this._marbleTex('#52382b', '#2b1b13', 21), roughness: 0.32, metalness: 0.08 }),
-        // Attractive subtle-bevelled Tournament 2D board tiles
-        flatLight: new THREE.MeshStandardMaterial({
-          map: makeFlatTileTex('#e9ebd0', 'rgba(255,255,255,0.45)', '#f6f7e4'),
-          roughness: 0.42, metalness: 0.03
-        }),
-        flatDark: new THREE.MeshStandardMaterial({
-          map: makeFlatTileTex('#4a8343', 'rgba(255,255,255,0.14)', '#5c9c53'),
-          roughness: 0.45, metalness: 0.03
-        })
+      // 5 Curated Live Board Themes (Each with tailored 3D Marble + crisp 2.5D Flat textures!)
+      this.boardThemes = {
+        royal: {
+          trim: 0xd4a349,
+          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#eadbc8', '#bfa78a', 7), roughness: 0.28, metalness: 0.08 }),
+          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#52382b', '#2b1b13', 21), roughness: 0.32, metalness: 0.08 }),
+          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#e8dcc4', 'rgba(255,255,255,0.45)', '#f7f0e2'), roughness: 0.42, metalness: 0.03 }),
+          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#6b4835', 'rgba(255,255,255,0.14)', '#7f5741'), roughness: 0.45, metalness: 0.03 })
+        },
+        emerald: {
+          trim: 0x4ade80,
+          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#edf0d5', '#c8cfb0', 11), roughness: 0.30, metalness: 0.05 }),
+          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#447c3e', '#264f22', 29), roughness: 0.34, metalness: 0.06 }),
+          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#e9ebd0', 'rgba(255,255,255,0.45)', '#f6f7e4'), roughness: 0.42, metalness: 0.03 }),
+          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#4a8343', 'rgba(255,255,255,0.15)', '#5c9c53'), roughness: 0.45, metalness: 0.03 })
+        },
+        ocean: {
+          trim: 0x38bdf8,
+          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#dceeff', '#a8c8e8', 15), roughness: 0.26, metalness: 0.08 }),
+          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#26547c', '#13314d', 33), roughness: 0.30, metalness: 0.12 }),
+          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#d8ecff', 'rgba(255,255,255,0.48)', '#eef7ff'), roughness: 0.40, metalness: 0.03 }),
+          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#2c5d8a', 'rgba(255,255,255,0.15)', '#3a72a6'), roughness: 0.44, metalness: 0.04 })
+        },
+        amethyst: {
+          trim: 0xc084fc,
+          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#efe6fb', '#cab6e6', 19), roughness: 0.28, metalness: 0.08 }),
+          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#5d3a8a', '#351d54', 37), roughness: 0.32, metalness: 0.12 }),
+          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#ece2fa', 'rgba(255,255,255,0.48)', '#f7f2ff'), roughness: 0.42, metalness: 0.03 }),
+          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#6d469e', 'rgba(255,255,255,0.16)', '#8257b8'), roughness: 0.45, metalness: 0.04 })
+        },
+        obsidian: {
+          trim: 0xf5c451,
+          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#cbd5e1', '#94a3b8', 23), roughness: 0.26, metalness: 0.14 }),
+          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#262e3e', '#111622', 41), roughness: 0.28, metalness: 0.22 }),
+          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#c8d2de', 'rgba(255,255,255,0.40)', '#dfe7f0'), roughness: 0.40, metalness: 0.05 }),
+          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#2c3445', 'rgba(255,255,255,0.12)', '#3c465c'), roughness: 0.44, metalness: 0.08 })
+        }
       };
 
       const sqGeo = new THREE.BoxGeometry(this.SQ, 0.08, this.SQ);
@@ -1849,7 +2270,7 @@
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const light = (r + c) % 2 === 0;
-          const m = new THREE.Mesh(sqGeo, light ? this.sqMats.classicLight : this.sqMats.classicDark);
+          const m = new THREE.Mesh(sqGeo, light ? this.boardThemes.royal.m3L : this.boardThemes.royal.m3D);
           const pos = this.rcToWorld(r, c);
           m.position.set(pos.x, this.TOP - 0.04, pos.z);
           m.receiveShadow = true; m.userData = { r, c, light };
@@ -1872,21 +2293,27 @@
       this.scene.add(this.dust);
     }
 
-    _applyFlatVisuals(enabled) {
-      this.flatMode = enabled;
-      // Keep 2D board crystal clear without distance fog haze
-      this.scene.fog.density = enabled ? 0.0018 : 0.018;
+    _applyBoardTheme() {
+      const th = this.boardThemes[this.boardTheme] || this.boardThemes.royal;
+      this.trimMat.color.setHex(th.trim);
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const sq = this.squareMeshes[r][c];
-          sq.material = enabled
-            ? (sq.userData.light ? this.sqMats.flatLight : this.sqMats.flatDark)
-            : (sq.userData.light ? this.sqMats.classicLight : this.sqMats.classicDark);
+          sq.material = this.flatMode
+            ? (sq.userData.light ? th.m2L : th.m2D)
+            : (sq.userData.light ? th.m3L : th.m3D);
         }
       }
+    }
+
+    _applyFlatVisuals(enabled) {
+      this.flatMode = enabled;
+      this.scene.fog.density = enabled ? 0.0018 : 0.018;
+      this._applyBoardTheme();
+      const rotY = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
       this.pieceMeshes.forEach(mesh => {
         if (mesh.userData.mesh3D) mesh.userData.mesh3D.visible = !enabled;
-        if (mesh.userData.meshFlat) mesh.userData.meshFlat.visible = enabled;
+        if (mesh.userData.meshFlat) { mesh.userData.meshFlat.visible = enabled; mesh.userData.meshFlat.rotation.y = rotY; }
       });
       if (this.dust) this.dust.visible = !enabled;
       document.getElementById('btn-top-quick').classList.toggle('top-active', enabled);
@@ -1899,15 +2326,32 @@
       this.shockwaves.forEach(s => this.fxGrp.remove(s.mesh)); this.shockwaves = [];
       this.beams.forEach(b => this.fxGrp.remove(b.mesh)); this.beams = [];
       this.dangerLight.intensity = 0;
+      document.getElementById('check-vignette').classList.remove('show');
     }
 
     _clearHint() {
       while (this.hintGrp.children.length) this.hintGrp.remove(this.hintGrp.children[0]);
-      if (this.hintMove) {
-        this.pieceMeshes.forEach(m => m.scale.set(1, 1, 1));
+      if (this.hintMove) this.pieceMeshes.forEach(m => m.scale.set(1, 1, 1));
+      this.hintMove = null; this.hintAnim = null;
+    }
+
+    _refreshRadar() {
+      while (this.radarGrp.children.length) this.radarGrp.remove(this.radarGrp.children[0]);
+      if (!this.threatRadar || this.engine.status.state !== 'playing') return;
+      // Show hanging/attacked pieces for the human side whose turn it is
+      const side = this.mode === 'ai' ? this.playerColor : this.engine.turn;
+      if (this.mode === 'ai' && this.engine.turn !== this.playerColor) return;
+      const threats = this.engine.getThreatenedSquares(side);
+      for (const sq of threats) {
+        const p = this.rcToWorld(sq.r, sq.c);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.41, 0.51, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(p.x, this.TOP + 0.017, p.z);
+        this.radarGrp.add(ring);
       }
-      this.hintMove = null;
-      this.hintAnim = null;
     }
 
     _syncPieces() {
@@ -1915,12 +2359,14 @@
       this.pieceMeshes.clear();
       this._clearFX();
       this._clearHint();
+      const rotY = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
 
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = this.engine.board[r][c]; if (!p) continue;
           const mesh = this.factory.create(p.type, p.color, this.flatMode);
           mesh.position.copy(this.rcToWorld(r, c));
+          mesh.userData.meshFlat.rotation.y = rotY;
           mesh.userData.id = p.id; mesh.userData.r = r; mesh.userData.c = c;
           mesh.userData.color = p.color; mesh.userData.type = p.type;
           this.piecesGrp.add(mesh); this.pieceMeshes.set(p.id, mesh);
@@ -1937,7 +2383,7 @@
           const p = this.rcToWorld(sq.r, sq.c);
           const plate = new THREE.Mesh(
             new THREE.PlaneGeometry(this.SQ * 0.96, this.SQ * 0.96),
-            new THREE.MeshBasicMaterial({ color: this.flatMode ? 0xfef08a : 0xf5c451, transparent: true, opacity: this.flatMode ? 0.52 : 0.25, side: THREE.DoubleSide })
+            new THREE.MeshBasicMaterial({ color: this.flatMode ? 0xfef08a : 0xf5c451, transparent: true, opacity: this.flatMode ? 0.50 : 0.25, side: THREE.DoubleSide })
           );
           plate.rotation.x = -Math.PI / 2; plate.position.set(p.x, this.TOP + 0.008, p.z);
           this.markerGrp.add(plate);
@@ -1971,7 +2417,10 @@
         this.markerGrp.add(mesh);
       }
 
+      this._refreshRadar();
+
       const inCheck = this.engine.isInCheck(this.engine.turn);
+      document.getElementById('check-vignette').classList.toggle('show', inCheck && this.engine.status.state === 'playing');
       if (inCheck && !this.kingExplode) {
         const k = this.engine.findKing(this.engine.board, this.engine.turn);
         if (k) {
@@ -2014,15 +2463,13 @@
 
     _triggerKingExplosion(loserColor, winnerColor) {
       if (this.flatMode) this._applyFlatVisuals(false);
+      document.getElementById('check-vignette').classList.add('show');
       const kSq = this.engine.findKing(this.engine.board, loserColor);
       if (!kSq) { this._showGameOver(winnerColor, this.engine.status.reason); return; }
-      const kData = this.engine.board[kSq.r][kSq.c];
-      const kMesh = this.pieceMeshes.get(kData.id);
-      const kPos = this.rcToWorld(kSq.r, kSq.c);
+      const kData = this.engine.board[kSq.r][kSq.c], kMesh = this.pieceMeshes.get(kData.id), kPos = this.rcToWorld(kSq.r, kSq.c);
 
       this.isBusy = true; this.orbit.locked = true;
       this.checkRing.visible = true; this.checkRing.position.set(kPos.x, this.TOP + 0.022, kPos.z);
-
       this.orbit.focusWorldPoint(kPos, loserColor === 'b' ? 1 : -1);
       this._banner('CHECKMATE!', 'check', 3400);
       this.sfx.kingCharge();
@@ -2107,6 +2554,7 @@
             this.piecesGrp.remove(fMesh);
             const nm = this.factory.create(move.promotion, fp.color, this.flatMode);
             nm.position.copy(end);
+            nm.userData.meshFlat.rotation.y = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
             nm.userData.id = fp.id; nm.userData.r = move.to.r; nm.userData.c = move.to.c; nm.userData.color = fp.color; nm.userData.type = move.promotion;
             this.piecesGrp.add(nm); this.pieceMeshes.set(fp.id, nm);
             this._promoBeam(end);
@@ -2141,20 +2589,21 @@
 
     _runAI() {
       const id = ++this.aiReqId;
+      document.getElementById('ai-badge-txt').textContent = `AI ${this.elo}`;
       document.getElementById('ai-badge').classList.add('show');
       setTimeout(() => {
         if (id !== this.aiReqId) return;
-        const best = this.engine.getBestMove(this.aiDiff);
+        const best = this.engine.getBestMove(this.elo);
         document.getElementById('ai-badge').classList.remove('show');
         if (best && this.engine.status.state === 'playing') this._executeMove(best);
-      }, 280);
+      }, 290);
     }
 
     /* ------------------ INPUT & RAYCASTING ------------------ */
     _bindPointer() {
       const dom = this.renderer.domElement, ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
       dom.addEventListener('pointerup', (e) => {
-        if (this.orbit.dragMoved > 9) return;
+        if (this.orbit.dragMoved > 10) return;
         if (this.isBusy || this.pendingPromo || this.engine.status.state !== 'playing') return;
         if (this.mode === 'ai' && this.engine.turn === this.aiColor) return;
 
@@ -2222,19 +2671,21 @@
       this._applyFlatVisuals(isFlat);
 
       const boardHalf = (this.SQ * 8 + 1.35) * 0.5;
+      const baseTheta = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
+
       if (preset === 'white') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.72) : 14.2;
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.68) : 14.2;
         this.orbit.setView(0, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
       } else if (preset === 'black') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.72) : 14.2;
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.68) : 14.2;
         this.orbit.setView(Math.PI, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
       } else if (preset === 'top3d') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.4, 0.92, 0.74) : 14.8;
-        this.orbit.setView(0, 0.22, Math.max(14.8, r), 44, new THREE.Vector3(0, 0, 0), false);
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.4, 0.92, 0.70) : 14.8;
+        this.orbit.setView(baseTheta, 0.22, Math.max(14.8, r), 44, new THREE.Vector3(0, 0, 0), false);
       } else if (preset === 'flat') {
         const fov = mob ? 34 : 26;
-        const r = this.orbit.computeFitRadius(fov, boardHalf + 0.16, mob ? 0.94 : 0.84, mob ? 0.74 : 0.84);
-        this.orbit.setView(0, 0.03, r, fov, new THREE.Vector3(0, 0, 0), true);
+        const r = this.orbit.computeFitRadius(fov, boardHalf + 0.16, mob ? 0.94 : 0.84, mob ? 0.68 : 0.84);
+        this.orbit.setView(baseTheta, 0.03, r, fov, new THREE.Vector3(0, 0, 0), true);
       }
 
       document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
@@ -2249,13 +2700,14 @@
       document.getElementById('backdrop').classList.toggle('show', open && window.innerWidth <= 960);
     }
 
-    /* ------------------ UPGRADED ATTRACTIVE ANIMATED HINT ------------------ */
+    /* ------------------ SMART ANIMATED HINT (BOUNCE + FLOWING ORBS + ARROW) ------------------ */
     showHint() {
       if (this.isBusy || this.engine.status.state !== 'playing') return;
       if (this.mode === 'ai' && this.engine.turn === this.aiColor) return;
       this._clearHint();
 
-      const best = this.engine.getBestMove(2); if (!best) return;
+      // Always calculate hint at strong 1600 ELO depth so advice is genuinely smart!
+      const best = this.engine.getBestMove(1600); if (!best) return;
       this.hintMove = best;
       this.sfx.hint();
 
@@ -2265,112 +2717,79 @@
       const isCap = !!best.capture;
       const targetColor = isCap ? 0xff4757 : 0x22c55e;
 
-      // 1. Source Square: Golden Glowing Tile + Pulsing Double Ring Halo (under bouncing goti!)
-      const srcPlate = new THREE.Mesh(
-        new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95),
-        new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
-      );
+      const srcPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.36, side: THREE.DoubleSide }));
       srcPlate.rotation.x = -Math.PI / 2; srcPlate.position.set(fromPos.x, this.TOP + 0.018, fromPos.z);
 
-      const srcRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.36, 0.50, 36),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
-      );
+      const srcRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.50, 36), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
       srcRing.rotation.x = -Math.PI / 2; srcRing.position.set(fromPos.x, this.TOP + 0.026, fromPos.z);
 
-      const srcWave = new THREE.Mesh(
-        new THREE.RingGeometry(0.42, 0.49, 36),
-        new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
-      );
+      const srcWave = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.49, 36), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
       srcWave.rotation.x = -Math.PI / 2; srcWave.position.set(fromPos.x, this.TOP + 0.024, fromPos.z);
 
-      // 2. Destination Square: Vibrant Glowing Target Tile + Concentric Rings + Floating Bouncing Arrow
-      const dstPlate = new THREE.Mesh(
-        new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95),
-        new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.40, side: THREE.DoubleSide })
-      );
+      const dstPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.40, side: THREE.DoubleSide }));
       dstPlate.rotation.x = -Math.PI / 2; dstPlate.position.set(toPos.x, this.TOP + 0.019, toPos.z);
 
-      const dstRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.34, 0.49, 36),
-        new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
-      );
+      const dstRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.49, 36), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
       dstRing.rotation.x = -Math.PI / 2; dstRing.position.set(toPos.x, this.TOP + 0.028, toPos.z);
 
-      const dstDot = new THREE.Mesh(
-        new THREE.CircleGeometry(0.18, 28),
-        new THREE.MeshBasicMaterial({ color: isCap ? 0xfda4af : 0x86efac, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
-      );
+      const dstDot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 28), new THREE.MeshBasicMaterial({ color: isCap ? 0xfda4af : 0x86efac, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
       dstDot.rotation.x = -Math.PI / 2; dstDot.position.set(toPos.x, this.TOP + 0.030, toPos.z);
 
-      // Floating Downward-Pointing 3D Beacon Arrow right over Destination Square
       const arrowGrp = new THREE.Group();
-      const arrowMat = new THREE.MeshStandardMaterial({
-        color: targetColor,
-        emissive: targetColor,
-        emissiveIntensity: 0.85,
-        roughness: 0.25,
-        metalness: 0.25
-      });
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 20), arrowMat);
-      head.rotation.x = Math.PI; // Point straight down!
-      head.position.y = 0.22;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 16), arrowMat);
-      stem.position.y = 0.56;
-      arrowGrp.add(head, stem);
-      arrowGrp.position.set(toPos.x, this.TOP + 0.55, toPos.z);
+      const arrowMat = new THREE.MeshStandardMaterial({ color: targetColor, emissive: targetColor, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.25 });
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 20), arrowMat); head.rotation.x = Math.PI; head.position.y = 0.22;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 16), arrowMat); stem.position.y = 0.56;
+      arrowGrp.add(head, stem); arrowGrp.position.set(toPos.x, this.TOP + 0.55, toPos.z);
 
-      // 3. Flowing Energy Path Orbs from Source Goti → Destination Square
       const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
-      const dist = fromPos.distanceTo(toPos);
-      mid.y = this.TOP + Math.min(1.85, 0.55 + dist * 0.22);
+      mid.y = this.TOP + Math.min(1.85, 0.55 + fromPos.distanceTo(toPos) * 0.22);
       const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(fromPos.x, this.TOP + 0.26, fromPos.z),
-        mid,
-        new THREE.Vector3(toPos.x, this.TOP + 0.24, toPos.z)
+        new THREE.Vector3(fromPos.x, this.TOP + 0.26, fromPos.z), mid, new THREE.Vector3(toPos.x, this.TOP + 0.24, toPos.z)
       );
-
-      // Subtle glowing guide ribbon line
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
       const guideLine = new THREE.Line(
-        lineGeo,
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)),
         new THREE.LineBasicMaterial({ color: isCap ? 0xfb7185 : 0x4ade80, transparent: true, opacity: 0.65 })
       );
 
-      // 7 glowing flowing orbs traveling continuously from piece → destination
-      const orbs = [];
-      const orbGeo = new THREE.SphereGeometry(0.088, 14, 14);
+      const orbs = [], orbGeo = new THREE.SphereGeometry(0.088, 14, 14);
       for (let i = 0; i < 7; i++) {
-        const orb = new THREE.Mesh(
-          orbGeo,
-          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : targetColor, transparent: true, opacity: 0.95 })
-        );
-        this.hintGrp.add(orb);
-        orbs.push(orb);
+        const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : targetColor, transparent: true, opacity: 0.95 }));
+        this.hintGrp.add(orb); orbs.push(orb);
       }
 
       this.hintGrp.add(srcPlate, srcRing, srcWave, dstPlate, dstRing, dstDot, arrowGrp, guideLine);
 
-      // Select the hinted piece too so player can immediately tap destination with 1 click!
+      // Auto-select hinted piece so player can tap destination in 1 click!
       this.selectedSq = { r: best.from.r, c: best.from.c };
       this.validMoves = this.engine.getLegalMovesFor(best.from.r, best.from.c);
       this._refreshMarkers();
 
-      this.hintAnim = { srcRing, srcWave, dstRing, dstDot, arrowGrp, curve, orbs, toPos, isCap };
-
+      this.hintAnim = { srcRing, srcWave, dstRing, dstDot, arrowGrp, curve, orbs, isCap };
       const pName = piece ? PIECE_NAMES[piece.type] : 'Piece';
-      const fromSqStr = `${FILES[best.from.c]}${8 - best.from.r}`;
-      const toSqStr = `${FILES[best.to.c]}${8 - best.to.r}`;
-      this._banner(`Hint: ${pName} ${fromSqStr} ${isCap ? '×' : '→'} ${toSqStr}`, 'hint', 3400);
+      this._banner(`Hint: ${pName} ${FILES[best.from.c]}${8 - best.from.r} ${isCap ? '×' : '→'} ${FILES[best.to.c]}${8 - best.to.r}`, 'hint', 3400);
+    }
+
+    copyPGN() {
+      const wName = this.mode === 'ai' ? (this.playerColor === 'w' ? 'Player' : `BlastMate AI (${this.elo})`) : 'White';
+      const bName = this.mode === 'ai' ? (this.playerColor === 'b' ? 'Player' : `BlastMate AI (${this.elo})`) : 'Black';
+      const pgn = this.engine.getPGN(wName, bName);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(pgn).then(() => this._banner('PGN Copied!', 'info', 1800)).catch(() => this._fallbackCopy(pgn));
+      } else this._fallbackCopy(pgn);
+    }
+    _fallbackCopy(txt) {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); this._banner('PGN Copied!', 'info', 1800); } catch (_) {}
+      ta.remove();
     }
 
     undo() {
       if (this.moveAnims.length) return;
       this.aiReqId++; document.getElementById('ai-badge').classList.remove('show'); document.getElementById('gameover-modal').classList.remove('show');
-      this.isBusy = false; this.selectedSq = null; this.validMoves = [];
-      this._clearHint();
-      if (this.mode === 'ai' && this.engine.turn === 'w' && this.engine.history.length >= 2) { this.engine.undo(); this.engine.undo(); }
-      else this.engine.undo();
+      this.isBusy = false; this.selectedSq = null; this.validMoves = []; this._clearHint();
+      if (this.mode === 'ai' && this.engine.turn === this.playerColor && this.engine.history.length >= 2) {
+        this.engine.undo(); this.engine.undo();
+      } else this.engine.undo();
       this._syncPieces(); this._updateUI();
     }
 
@@ -2379,8 +2798,15 @@
       document.getElementById('gameover-modal').classList.remove('show'); document.getElementById('promo-modal').classList.remove('show');
       this.pendingPromo = null; this.isBusy = false; this.selectedSq = null; this.validMoves = []; this.moveAnims = [];
       this._clearHint();
+      this.lastOpening = 'Starting Position';
       this.timers = { w: this.baseTime, b: this.baseTime }; this.timerRunning = false;
-      this.engine.reset(); this._syncPieces(); this.setCameraPreset(this.camPreset); this._updateUI();
+      this.engine.reset(); this._syncPieces();
+
+      if (!this.flatMode) this.setCameraPreset(this.mode === 'ai' && this.playerColor === 'b' ? 'black' : 'white');
+      else this.setCameraPreset('flat');
+      this._updateUI();
+
+      if (this.mode === 'ai' && this.aiColor === 'w') this._runAI();
     }
 
     _bindUI() {
@@ -2405,24 +2831,57 @@
         this.mode = m;
         document.getElementById('mode-ai').classList.toggle('active', m === 'ai');
         document.getElementById('mode-pvp').classList.toggle('active', m === 'pvp');
-        document.getElementById('ai-diff-box').style.display = m === 'ai' ? 'block' : 'none';
+        document.getElementById('ai-options-box').style.display = m === 'ai' ? 'block' : 'none';
         this.newGame();
       };
       document.getElementById('mode-ai').onclick = () => setMode('ai');
       document.getElementById('mode-pvp').onclick = () => setMode('pvp');
 
-      document.querySelectorAll('[data-diff]').forEach(b => {
-        b.onclick = () => { this.aiDiff = Number(b.dataset.diff); document.querySelectorAll('[data-diff]').forEach(x => x.classList.toggle('active', x === b)); };
+      // Play as White / Black
+      document.querySelectorAll('[data-side]').forEach(b => {
+        b.onclick = () => {
+          this.playerColor = b.dataset.side;
+          this.aiColor = this.playerColor === 'w' ? 'b' : 'w';
+          document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('active', x === b));
+          this.newGame(); closeOnMob();
+        };
       });
+
+      // ELO Rating Selector (400 - 2000)
+      document.querySelectorAll('[data-elo]').forEach(b => {
+        b.onclick = () => {
+          this.elo = Number(b.dataset.elo);
+          const tier = ELO_TIERS[this.elo];
+          document.getElementById('elo-label').textContent = `${this.elo} • ${tier.name}`;
+          document.querySelectorAll('[data-elo]').forEach(x => x.classList.toggle('active', x === b));
+          this._banner(`AI Set: ${this.elo} ELO (${tier.name})`, 'info', 1600);
+        };
+      });
+
+      // Live Board Theme Swatches (5 Themes)
+      document.querySelectorAll('[data-theme]').forEach(b => {
+        b.onclick = () => {
+          this.boardTheme = b.dataset.theme;
+          document.getElementById('theme-label').textContent = BOARD_THEME_NAMES[this.boardTheme] || this.boardTheme;
+          document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('active', x === b));
+          this._applyBoardTheme();
+        };
+      });
+
+      // Camera View Presets
       document.querySelectorAll('[data-cam]').forEach(b => {
         b.onclick = () => { this.setCameraPreset(b.dataset.cam); closeOnMob(); };
       });
-
-      const toggleFlat = () => this.setCameraPreset(this.flatMode ? 'white' : 'flat');
+      const toggleFlat = () => {
+        const back3D = (this.mode === 'ai' && this.playerColor === 'b') ? 'black' : 'white';
+        this.setCameraPreset(this.flatMode ? back3D : 'flat');
+      };
       document.getElementById('btn-top-quick').onclick = toggleFlat;
       document.getElementById('m-top').onclick = toggleFlat;
 
       document.getElementById('chk-autoflip').onchange = (e) => { this.autoFlip = e.target.checked; };
+      document.getElementById('chk-radar').onchange = (e) => { this.threatRadar = e.target.checked; this._refreshRadar(); };
+
       document.querySelectorAll('[data-time]').forEach(b => {
         b.onclick = () => { this.baseTime = Number(b.dataset.time); document.querySelectorAll('[data-time]').forEach(x => x.classList.toggle('active', x === b)); this.newGame(); };
       });
@@ -2439,6 +2898,8 @@
       document.getElementById('m-undo').onclick = () => this.undo();
       document.getElementById('btn-hint').onclick = () => { this.showHint(); closeOnMob(); };
       document.getElementById('m-hint').onclick = () => this.showHint();
+      document.getElementById('btn-pgn').onclick = () => this.copyPGN();
+      document.getElementById('go-pgn').onclick = () => this.copyPGN();
       document.getElementById('btn-new').onclick = () => { this.newGame(); closeOnMob(); };
       document.getElementById('m-new').onclick = () => this.newGame();
 
@@ -2459,6 +2920,25 @@
     }
 
     _fmtTime(sec) { const s = Math.max(0, Math.ceil(sec)); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+
+    _updateEvalAndOpening() {
+      // 1. Live Eval Bar
+      const cp = this.engine.evaluate(), pawns = cp / 100;
+      let pct = 50 + (50 * (2 / (1 + Math.exp(-pawns * 0.35)) - 1));
+      if (this.engine.status.state === 'checkmate') pct = this.engine.status.winner === 'w' ? 100 : 0;
+      pct = Math.max(4, Math.min(96, pct));
+      const fill = document.getElementById('eval-fill');
+      fill.style.height = `${pct}%`;
+      fill.style.width = `${pct}%`;
+      document.getElementById('eval-num').textContent = this.engine.status.state === 'checkmate' ? 'M#' : `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
+
+      // 2. Live Opening Name Detector
+      const detected = detectOpening(this.engine.history);
+      if (detected) this.lastOpening = detected;
+      const pill = document.getElementById('opening-pill');
+      document.getElementById('opening-name').textContent = this.lastOpening;
+      pill.classList.toggle('detected', this.lastOpening !== 'Starting Position');
+    }
 
     _updateUI() {
       const turn = this.engine.turn;
@@ -2492,6 +2972,7 @@
         const b = document.createElement('div'); if (h[i+1]) { b.className = 'h-move' + (i+1 === h.length - 1 ? ' latest' : ''); b.textContent = h[i+1].san; } hg.appendChild(b);
       }
       hg.scrollTop = hg.scrollHeight;
+      this._updateEvalAndOpening();
     }
 
     /* ------------------ RENDER LOOP ------------------ */
@@ -2514,7 +2995,7 @@
 
       if (this.dust && this.dust.visible) this.dust.rotation.y = t * 0.025;
 
-      // Piece Levitation + Hinted Goti Attractive Up-Down Bounce!
+      // Piece Levitation + Hinted Goti Up-Down Bounce
       this.pieceMeshes.forEach(mesh => {
         const isHintSrc = this.hintMove && mesh.userData.r === this.hintMove.from.r && mesh.userData.c === this.hintMove.from.c;
         const isSel = this.selectedSq && mesh.userData.r === this.selectedSq.r && mesh.userData.c === this.selectedSq.c;
@@ -2522,12 +3003,10 @@
 
         if (!moving && !(this.kingExplode && this.kingExplode.kMesh === mesh)) {
           if (isHintSrc) {
-            // Energetic smooth up-down jump bounce on the suggested piece!
             const bounce = Math.abs(Math.sin(t * 4.8));
-            const height = this.flatMode ? 0.34 : 0.48;
-            mesh.position.y = this.TOP + 0.06 + bounce * height;
-            const pulseS = 1 + bounce * (this.flatMode ? 0.09 : 0.05);
-            mesh.scale.set(pulseS, pulseS, pulseS);
+            mesh.position.y = this.TOP + 0.06 + bounce * (this.flatMode ? 0.34 : 0.48);
+            const ps = 1 + bounce * (this.flatMode ? 0.09 : 0.05);
+            mesh.scale.set(ps, ps, ps);
           } else {
             const ty = isSel ? this.TOP + (this.flatMode ? 0.12 : 0.24) + Math.sin(t * 5) * 0.035 : this.TOP;
             mesh.position.y += (ty - mesh.position.y) * Math.min(1, rawDt * 12);
@@ -2536,35 +3015,26 @@
         }
       });
 
-      // Animate Hint Path Orbs, Pulsing Target Rings & Floating Downward Arrow
+      // Animate Threat Radar Pulsing Orange Rings
+      const radarS = 1 + Math.sin(t * 6.5) * 0.08;
+      this.radarGrp.children.forEach(r => { r.scale.set(radarS, radarS, 1); r.material.opacity = 0.55 + Math.abs(Math.sin(t * 4.5)) * 0.4; });
+
+      // Animate Hint Halo, Flowing Orbs & Bobbing 3D Arrow
       if (this.hintAnim) {
         const ha = this.hintAnim;
-        const p1 = 1 + Math.sin(t * 6.0) * 0.10;
-        ha.srcRing.scale.set(p1, p1, 1);
+        const p1 = 1 + Math.sin(t * 6.0) * 0.10; ha.srcRing.scale.set(p1, p1, 1);
+        const wp = (t * 1.15) % 1; ha.srcWave.scale.set(0.95 + wp * 0.65, 0.95 + wp * 0.65, 1); ha.srcWave.material.opacity = (1 - wp) * 0.85;
+        const p2 = 1 + Math.sin(t * 7.2) * 0.12; ha.dstRing.scale.set(p2, p2, 1);
+        const dp = 0.85 + Math.abs(Math.sin(t * 5.0)) * 0.35; ha.dstDot.scale.set(dp, dp, 1);
 
-        const waveP = (t * 1.15) % 1;
-        const ws = 0.95 + waveP * 0.65;
-        ha.srcWave.scale.set(ws, ws, 1);
-        ha.srcWave.material.opacity = (1 - waveP) * 0.85;
-
-        const p2 = 1 + Math.sin(t * 7.2) * 0.12;
-        ha.dstRing.scale.set(p2, p2, 1);
-        const dp = 0.85 + Math.abs(Math.sin(t * 5.0)) * 0.35;
-        ha.dstDot.scale.set(dp, dp, 1);
-
-        // Downward-pointing 3D beacon arrow bobbing up & down right over destination square
         const baseArrowY = ha.isCap ? (this.flatMode ? 0.38 : 1.45) : (this.flatMode ? 0.32 : 0.42);
         ha.arrowGrp.position.y = this.TOP + baseArrowY + Math.abs(Math.sin(t * 5.2)) * 0.42;
         ha.arrowGrp.rotation.y = t * 2.4;
-        ha.arrowGrp.visible = !this.flatMode || true;
 
-        // Flowing glowing orbs moving from source piece → destination square
-        const count = ha.orbs.length;
-        for (let i = 0; i < count; i++) {
-          const u = ((i / count) + t * 0.65) % 1;
+        for (let i = 0; i < ha.orbs.length; i++) {
+          const u = ((i / ha.orbs.length) + t * 0.65) % 1;
           ha.curve.getPoint(u, ha.orbs[i].position);
-          const sc = 0.55 + Math.sin(u * Math.PI) * 0.75;
-          ha.orbs[i].scale.setScalar(sc);
+          ha.orbs[i].scale.setScalar(0.55 + Math.sin(u * Math.PI) * 0.75);
         }
       }
 
@@ -2629,6 +3099,7 @@
 
   window.addEventListener('DOMContentLoaded', () => new BlastMateApp());
 })();
+
 </script>
 </body>
 </html>
