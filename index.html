@@ -226,12 +226,13 @@
     border-radius: 999px;
     font-weight: 800;
     font-size: 14px;
-    letter-spacing: 1.8px;
+    letter-spacing: 1.6px;
     text-transform: uppercase;
     pointer-events: none;
     opacity: 0;
     transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     backdrop-filter: blur(14px);
+    white-space: nowrap;
   }
   #banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
   #banner.check {
@@ -245,6 +246,12 @@
     border: 1px solid var(--gold);
     color: var(--gold);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+  #banner.hint {
+    background: linear-gradient(135deg, rgba(16, 34, 58, 0.95), rgba(12, 48, 38, 0.95));
+    border: 1px solid #4ade80;
+    color: #fef08a;
+    box-shadow: 0 0 28px rgba(34, 197, 94, 0.45);
   }
 
   /* ================= CLOSABLE SETTINGS SIDEBAR ================= */
@@ -582,6 +589,7 @@
     .brand-text, .divider, #btn-top-quick, #btn-settings-toggle { display: none; }
     .clock { padding: 4px 7px; font-size: 11.5px; }
     .turn-box { font-size: 12px; }
+    #banner { top: 64px; font-size: 12px; padding: 7px 18px; }
 
     .sidebar {
       top: auto;
@@ -819,7 +827,7 @@
   }
 
   /* ==========================================================================
-     0. VECTOR SVG ICONS & 2.5D TOP-DOWN TOKEN ARTWORK
+     0. VECTOR SVG ICONS & UPGRADED LUXURY 2D/2.5D TOKEN ARTWORK
      ========================================================================== */
   const ICONS = {
     soundOn: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
@@ -827,6 +835,8 @@
     trophy: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
     draw: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>`
   };
+
+  const PIECE_NAMES = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
 
   function pieceSVG(type, color, size = 20) {
     const fill = color === 'w' ? '#f8fafc' : '#334155';
@@ -848,71 +858,175 @@
     ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
     ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
     ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); ctx.fill();
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
   }
 
+  // Premium High-Contrast Glossy 2D/2.5D Medallion Artwork (384x384 HD)
   function makeTopTokenTex(type, color) {
-    const sz = 256, cv = document.createElement('canvas');
+    const sz = 384, cv = document.createElement('canvas');
     cv.width = sz; cv.height = sz;
     const ctx = cv.getContext('2d'), isW = color === 'w';
+    const cx = sz / 2, cy = sz / 2;
 
-    const g = ctx.createRadialGradient(sz * 0.4, sz * 0.34, 16, sz / 2, sz / 2, sz * 0.52);
-    if (isW) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.82, '#ede6d8'); g.addColorStop(1, '#d3c5ad'); }
-    else { g.addColorStop(0, '#364156'); g.addColorStop(0.8, '#1e2536'); g.addColorStop(1, '#111623'); }
+    // 1. Rich outer metallic bezel ring
+    const outerGrad = ctx.createLinearGradient(0, 0, sz, sz);
+    if (isW) {
+      outerGrad.addColorStop(0, '#fff7dc');
+      outerGrad.addColorStop(0.5, '#e2b24f');
+      outerGrad.addColorStop(1, '#9c6e1b');
+    } else {
+      outerGrad.addColorStop(0, '#7c8ea8');
+      outerGrad.addColorStop(0.5, '#334155');
+      outerGrad.addColorStop(1, '#0f172a');
+    }
+    ctx.fillStyle = outerGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, sz * 0.49, 0, Math.PI * 2); ctx.fill();
+
+    // 2. Inner luxury enamel disc with soft depth radial gradient
+    const g = ctx.createRadialGradient(sz * 0.36, sz * 0.30, 18, cx, cy, sz * 0.46);
+    if (isW) {
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.65, '#f6efe0');
+      g.addColorStop(1, '#d8c5a1');
+    } else {
+      g.addColorStop(0, '#36435e');
+      g.addColorStop(0.62, '#1d2538');
+      g.addColorStop(1, '#0d121e');
+    }
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(sz / 2, sz / 2, sz / 2 - 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, sz * 0.445, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = isW ? '#d4a146' : '#64748b'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(sz / 2, sz / 2, sz / 2 - 14, 0, Math.PI * 2); ctx.stroke();
+    // 3. Subtle inner accent groove
+    ctx.strokeStyle = isW ? 'rgba(202, 150, 56, 0.55)' : 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, sz * 0.41, 0, Math.PI * 2); ctx.stroke();
 
-    ctx.save(); ctx.translate(sz / 2, sz / 2 + 4);
-    ctx.fillStyle = isW ? '#1e293b' : '#f8fafc';
+    // 4. Soft top crescent glass highlight for vibrant app polish
+    const gloss = ctx.createLinearGradient(0, sz * 0.06, 0, sz * 0.48);
+    gloss.addColorStop(0, isW ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.22)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gloss;
+    ctx.beginPath();
+    ctx.ellipse(cx, sz * 0.25, sz * 0.32, sz * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Crisp Sculpted Staunton Piece Silhouette with depth shadow & dual-tone trim
+    ctx.save();
+    ctx.translate(cx, cy + 8);
+    ctx.scale(1.42, 1.42);
+
+    const pieceGrad = ctx.createLinearGradient(0, -76, 0, 58);
+    if (isW) {
+      pieceGrad.addColorStop(0, '#2a3449');
+      pieceGrad.addColorStop(1, '#0f172a');
+    } else {
+      pieceGrad.addColorStop(0, '#ffffff');
+      pieceGrad.addColorStop(0.75, '#e8e0cf');
+      pieceGrad.addColorStop(1, '#cbb997');
+    }
+    ctx.fillStyle = pieceGrad;
+    ctx.strokeStyle = isW ? '#d4a146' : '#0f172a';
+    ctx.lineWidth = 3.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = isW ? 'rgba(15,23,42,0.28)' : 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 5;
+
+    const drawBasePedestal = (y = 39, w = 86) => {
+      rRect(ctx, -w / 2, y, w, 17, 7);
+      ctx.fill(); ctx.stroke();
+      // Subtle metallic collar line right above pedestal
+      ctx.save();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = isW ? '#e3b24f' : '#94a3b8';
+      rRect(ctx, -w * 0.38, y - 7, w * 0.76, 5.5, 3);
+      ctx.fill();
+      ctx.restore();
+    };
 
     if (type === 'p') {
-      ctx.beginPath(); ctx.arc(0, -40, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-20,-14); ctx.lineTo(20,-14); ctx.lineTo(28,38); ctx.lineTo(-28,38); ctx.closePath(); ctx.fill();
-      rRect(ctx, -42, 40, 84, 18, 8);
+      ctx.beginPath(); ctx.arc(0, -40, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-18,-15); ctx.lineTo(18,-15); ctx.lineTo(27,36); ctx.lineTo(-27,36); ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawBasePedestal(39, 80);
     } else if (type === 'r') {
       ctx.beginPath();
-      ctx.moveTo(-40,-58); ctx.lineTo(-20,-58); ctx.lineTo(-20,-40); ctx.lineTo(-8,-40);
-      ctx.lineTo(-8,-58); ctx.lineTo(8,-58); ctx.lineTo(8,-40); ctx.lineTo(20,-40);
-      ctx.lineTo(20,-58); ctx.lineTo(40,-58); ctx.lineTo(40,-24); ctx.lineTo(28,-14);
-      ctx.lineTo(30,38); ctx.lineTo(-30,38); ctx.lineTo(-28,-14); ctx.lineTo(-40,-24);
-      ctx.closePath(); ctx.fill(); rRect(ctx, -44, 40, 88, 18, 8);
+      ctx.moveTo(-38,-56); ctx.lineTo(-19,-56); ctx.lineTo(-19,-39); ctx.lineTo(-8,-39);
+      ctx.lineTo(-8,-56); ctx.lineTo(8,-56); ctx.lineTo(8,-39); ctx.lineTo(19,-39);
+      ctx.lineTo(19,-56); ctx.lineTo(38,-56); ctx.lineTo(38,-22); ctx.lineTo(26,-13);
+      ctx.lineTo(29,36); ctx.lineTo(-29,36); ctx.lineTo(-26,-13); ctx.lineTo(-38,-22);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawBasePedestal(39, 86);
     } else if (type === 'n') {
       ctx.beginPath();
-      ctx.moveTo(-34,38); ctx.quadraticCurveTo(-36,-6,-12,-26); ctx.lineTo(-38,-16);
-      ctx.quadraticCurveTo(-50,-22,-40,-36); ctx.lineTo(-10,-58); ctx.lineTo(-2,-74);
-      ctx.lineTo(12,-58); ctx.bezierCurveTo(46,-50,50,-4,34,38); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = isW ? '#f8fafc' : '#1e2536';
-      ctx.beginPath(); ctx.arc(-14,-40,5.5,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle = isW ? '#1e293b' : '#f8fafc'; rRect(ctx, -44, 40, 88, 18, 8);
+      ctx.moveTo(-33,36); ctx.quadraticCurveTo(-35,-6,-11,-25); ctx.lineTo(-37,-15);
+      ctx.quadraticCurveTo(-48,-21,-38,-35); ctx.lineTo(-9,-57); ctx.lineTo(-2,-72);
+      ctx.lineTo(12,-56); ctx.bezierCurveTo(45,-48,49,-4,33,36); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = isW ? '#f6efe0' : '#1e293b';
+      ctx.beginPath(); ctx.arc(-14,-39,5,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawBasePedestal(39, 86);
     } else if (type === 'b') {
-      ctx.beginPath(); ctx.arc(0,-68,11,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0,-66,10.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0,-54); ctx.bezierCurveTo(-38,-36,-42,8,-22,34);
-      ctx.lineTo(22,34); ctx.bezierCurveTo(42,8,38,-36,0,-54); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = isW ? '#f2ece1' : '#1e2536'; ctx.lineWidth = 11; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(28,-30); ctx.lineTo(-4,-2); ctx.stroke();
-      ctx.fillStyle = isW ? '#1e293b' : '#f8fafc'; rRect(ctx, -44, 38, 88, 18, 8);
+      ctx.moveTo(0,-52); ctx.bezierCurveTo(-37,-35,-40,8,-21,34);
+      ctx.lineTo(21,34); ctx.bezierCurveTo(40,8,37,-35,0,-52); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = isW ? '#f6efe0' : '#1b2336';
+      ctx.lineWidth = 9.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(26,-29); ctx.lineTo(-4,-2); ctx.stroke();
+      ctx.restore();
+      drawBasePedestal(38, 86);
     } else if (type === 'q') {
-      [[-48,-36],[-22,-54],[0,-60],[22,-54],[48,-36]].forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,8.5,0,Math.PI*2); ctx.fill(); });
+      [[-46,-36],[-22,-53],[0,-59],[22,-53],[46,-36]].forEach(([x,y]) => {
+        ctx.beginPath(); ctx.arc(x,y,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      });
       ctx.beginPath();
-      ctx.moveTo(-46,-24); ctx.lineTo(-22,6); ctx.lineTo(-20,-42); ctx.lineTo(0,-2);
-      ctx.lineTo(0,-48); ctx.lineTo(0,-2); ctx.lineTo(20,-42); ctx.lineTo(22,6);
-      ctx.lineTo(46,-24); ctx.lineTo(34,36); ctx.lineTo(-34,36); ctx.closePath(); ctx.fill();
-      rRect(ctx, -44, 40, 88, 18, 8);
+      ctx.moveTo(-44,-24); ctx.lineTo(-21,5); ctx.lineTo(-19,-41); ctx.lineTo(0,-3);
+      ctx.lineTo(0,-47); ctx.lineTo(0,-3); ctx.lineTo(19,-41); ctx.lineTo(21,5);
+      ctx.lineTo(44,-24); ctx.lineTo(32,35); ctx.lineTo(-32,35); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      drawBasePedestal(39, 86);
     } else if (type === 'k') {
-      ctx.fillRect(-7,-76,14,34); ctx.fillRect(-21,-66,42,13);
+      ctx.beginPath(); ctx.rect(-6.5,-75,13,32); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-20,-65,40,12); ctx.fill(); ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(-34,36); ctx.bezierCurveTo(-56,8,-50,-34,-22,-34);
-      ctx.bezierCurveTo(-10,-34,-4,-22,0,-14); ctx.bezierCurveTo(4,-22,10,-34,22,-34);
-      ctx.bezierCurveTo(50,-34,56,8,34,36); ctx.closePath(); ctx.fill();
-      rRect(ctx, -44, 40, 88, 18, 8);
+      ctx.moveTo(-32,35); ctx.bezierCurveTo(-54,8,-48,-33,-21,-33);
+      ctx.bezierCurveTo(-9,-33,-4,-21,0,-13); ctx.bezierCurveTo(4,-21,9,-33,21,-33);
+      ctx.bezierCurveTo(48,-33,54,8,32,35); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      drawBasePedestal(39, 86);
     }
     ctx.restore();
+
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    return tex;
+  }
+
+  // Attractive 2D Tournament Square Texture (subtle bevel + crisp woven sheen)
+  function makeFlatTileTex(baseHex, borderHex, lightTone) {
+    const sz = 256, cv = document.createElement('canvas');
+    cv.width = sz; cv.height = sz;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, sz, sz);
+    g.addColorStop(0, lightTone);
+    g.addColorStop(1, baseHex);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, sz, sz);
+
+    // Soft inner bevel line for crisp board grid feel
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, sz - 6, sz - 6);
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
@@ -937,6 +1051,19 @@
       f.frequency.setValueAtTime(cutoff, t); f.frequency.exponentialRampToValueAtTime(120, t + dur);
       const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
+    }
+    hint() {
+      const ctx = this._ctx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [659.25, 987.77].forEach((freq, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t + i * 0.08);
+        g.gain.setValueAtTime(0.15, t + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.28);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.30);
+      });
     }
     move() {
       const ctx = this._ctx(); if (!ctx) return;
@@ -1338,7 +1465,7 @@
   }
 
   /* ==========================================================================
-     3. SMOOTH 3D ORBIT & 2.5D TOP-DOWN CAMERA CONTROLLER
+     3. SMOOTH 3D ORBIT & AUTO-FIT 2.5D TOP-DOWN CAMERA CONTROLLER
      ========================================================================== */
   class SmoothOrbitCamera {
     constructor(camera, dom) {
@@ -1349,7 +1476,7 @@
       this.phi = 0.80; this.curPhi = 0.80;
       this.radius = 14.2; this.curRadius = 14.2;
       this.fov = 44; this.curFov = 44;
-      this.minRadius = 6.0; this.maxRadius = 32.0;
+      this.minRadius = 6.0; this.maxRadius = 48.0;
 
       this.pointers = new Map(); this.prevPinch = 0;
       this.isDragging = false; this.dragMoved = 0;
@@ -1399,10 +1526,17 @@
       const pts = Array.from(this.pointers.values());
       return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
+    computeFitRadius(fovDeg, boardHalfExtent, fillX = 0.92, fillY = 0.78) {
+      const vFov = THREE.MathUtils.degToRad(fovDeg);
+      const tanV = Math.tan(vFov / 2);
+      const tanH = tanV * this.camera.aspect;
+      return Math.max(boardHalfExtent / (tanV * fillY), boardHalfExtent / (tanH * fillX));
+    }
     setView(theta, phi, radius, fov = 44, targetVec = new THREE.Vector3(0, 0.35, 0), lockRot = false) {
       let diff = ((theta - this.theta + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diff < -Math.PI) diff += Math.PI * 2;
       this.theta += diff; this.phi = phi; this.radius = radius; this.fov = fov;
+      this.maxRadius = Math.max(44, radius * 1.55);
       this.target.copy(targetVec); this.lockRotationOnly = lockRot;
     }
     focusWorldPoint(pos, sideSign = 1) {
@@ -1434,7 +1568,7 @@
   }
 
   /* ==========================================================================
-     4. SCULPTED 3D STAUNTON PIECES (RESCULPTED UNTH/BISHOP + 2.5D TOKENS)
+     4. SCULPTED 3D STAUNTON PIECES + ATTRACTIVE 2D/2.5D MEDALLION TOKENS
      ========================================================================== */
   class PieceFactory {
     constructor() {
@@ -1449,13 +1583,23 @@
       this.flatMats = {};
       for (const col of ['w', 'b']) {
         this.flatMats[col] = {};
-        const sideM = new THREE.MeshStandardMaterial({ color: col === 'w' ? 0xd9cdb8 : 0x151b28, roughness: 0.35, metalness: 0.2 });
+        const sideM = new THREE.MeshStandardMaterial({
+          color: col === 'w' ? 0xd4a448 : 0x1e293b,
+          roughness: 0.26,
+          metalness: col === 'w' ? 0.65 : 0.45
+        });
         for (const t of ['p','r','n','b','q','k']) {
-          const topM = new THREE.MeshStandardMaterial({ map: makeTopTokenTex(t, col), roughness: 0.24, metalness: 0.08 });
+          const topM = new THREE.MeshStandardMaterial({
+            map: makeTopTokenTex(t, col),
+            roughness: 0.20,
+            metalness: 0.08
+          });
           this.flatMats[col][t] = [sideM, topM, sideM];
         }
       }
-      this.tokenGeo = new THREE.CylinderGeometry(0.43, 0.46, 0.14, 36);
+      this.tokenGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.13, 40);
+      this.tokenShadowGeo = new THREE.CircleGeometry(0.50, 32);
+      this.tokenShadowMat = new THREE.MeshBasicMaterial({ color: 0x050812, transparent: true, opacity: 0.32 });
     }
     _lathe(pts, segs = 28) {
       const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
@@ -1474,13 +1618,12 @@
       const knightHead = new THREE.ExtrudeGeometry(kShape, { depth: 0.24, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.045, bevelThickness: 0.045 });
       knightHead.translate(0, 0, -0.12); knightHead.computeVertexNormals();
 
-      // RESCULPTED BISHOP (UNTH) WITH DEEP CARVED DIAGONAL MITRE NOTCH
       const bishopBase = this._lathe([[0.01,0],[0.38,0],[0.39,0.07],[0.34,0.14],[0.27,0.22],[0.20,0.48],[0.15,0.78],[0.25,0.85],[0.26,0.89],[0.18,0.94],[0.01,0.94]]);
       const bShape = new THREE.Shape();
       bShape.moveTo(-0.14, 0.92);
       bShape.bezierCurveTo(-0.28, 1.08, -0.24, 1.35, 0.0, 1.56);
       bShape.bezierCurveTo(0.12, 1.48, 0.18, 1.39, 0.21, 1.32);
-      bShape.lineTo(0.01, 1.13);   // Deep diagonal carved mitre cut
+      bShape.lineTo(0.01, 1.13);
       bShape.lineTo(0.07, 1.07);
       bShape.lineTo(0.24, 1.22);
       bShape.bezierCurveTo(0.26, 1.08, 0.22, 0.97, 0.14, 0.92);
@@ -1542,8 +1685,16 @@
         mesh3D.add(cv, ch);
       }
 
-      const meshFlat = new THREE.Mesh(this.tokenGeo, this.flatMats[color][type]);
-      meshFlat.position.y = 0.08; meshFlat.castShadow = meshFlat.receiveShadow = true;
+      // Upgraded 2D/2.5D Glossy Token with subtle drop-shadow & metallic bezel rim
+      const meshFlat = new THREE.Group();
+      const shadow = new THREE.Mesh(this.tokenShadowGeo, this.tokenShadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(0.03, 0.012, 0.04);
+      const disc = new THREE.Mesh(this.tokenGeo, this.flatMats[color][type]);
+      disc.position.y = 0.08; disc.castShadow = disc.receiveShadow = true;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.452, 0.02, 10, 36), acc);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.145;
+      meshFlat.add(shadow, disc, rim);
 
       mesh3D.visible = !isFlat; meshFlat.visible = isFlat;
       root.add(mesh3D, meshFlat);
@@ -1568,6 +1719,10 @@
 
       this.baseTime = 600; this.timers = { w: 600, b: 600 }; this.timerRunning = false;
       this.selectedSq = null; this.validMoves = []; this.pendingPromo = null; this.isBusy = false;
+
+      // Smart Animated Hint State
+      this.hintMove = null;
+      this.hintAnim = null;
 
       this.pieceMeshes = new Map(); this.squareMeshes = [];
       this.piecesGrp = new THREE.Group(); this.markerGrp = new THREE.Group();
@@ -1598,7 +1753,7 @@
       this.scene = new THREE.Scene();
       this.scene.fog = new THREE.FogExp2(0x050812, 0.018);
 
-      this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+      this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 160);
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1610,7 +1765,7 @@
       wrap.appendChild(this.renderer.domElement);
 
       this.orbit = new SmoothOrbitCamera(this.camera, this.renderer.domElement);
-      this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 0.84));
+      this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 0.88));
 
       const key = new THREE.DirectionalLight(0xfff5e4, 1.35);
       key.position.set(8, 17, 9); key.castShadow = true;
@@ -1672,14 +1827,21 @@
       frame.position.y = -0.02; frame.receiveShadow = frame.castShadow = true;
       this.scene.add(frame);
 
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(fSpan + 0.08, 0.05, fSpan + 0.08), new THREE.MeshBasicMaterial({ color: 0xd4a349, transparent: true, opacity: 0.36 }));
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(fSpan + 0.08, 0.05, fSpan + 0.08), new THREE.MeshBasicMaterial({ color: 0xd4a349, transparent: true, opacity: 0.42 }));
       trim.position.y = -0.22; this.scene.add(trim);
 
       this.sqMats = {
         classicLight: new THREE.MeshStandardMaterial({ map: this._marbleTex('#eadbc8', '#bfa78a', 7), roughness: 0.28, metalness: 0.08 }),
         classicDark: new THREE.MeshStandardMaterial({ map: this._marbleTex('#52382b', '#2b1b13', 21), roughness: 0.32, metalness: 0.08 }),
-        flatLight: new THREE.MeshStandardMaterial({ color: 0xeeeed2, roughness: 0.55, metalness: 0.02 }),
-        flatDark: new THREE.MeshStandardMaterial({ color: 0x69923e, roughness: 0.55, metalness: 0.02 })
+        // Attractive subtle-bevelled Tournament 2D board tiles
+        flatLight: new THREE.MeshStandardMaterial({
+          map: makeFlatTileTex('#e9ebd0', 'rgba(255,255,255,0.45)', '#f6f7e4'),
+          roughness: 0.42, metalness: 0.03
+        }),
+        flatDark: new THREE.MeshStandardMaterial({
+          map: makeFlatTileTex('#4a8343', 'rgba(255,255,255,0.14)', '#5c9c53'),
+          roughness: 0.45, metalness: 0.03
+        })
       };
 
       const sqGeo = new THREE.BoxGeometry(this.SQ, 0.08, this.SQ);
@@ -1712,6 +1874,8 @@
 
     _applyFlatVisuals(enabled) {
       this.flatMode = enabled;
+      // Keep 2D board crystal clear without distance fog haze
+      this.scene.fog.density = enabled ? 0.0018 : 0.018;
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const sq = this.squareMeshes[r][c];
@@ -1737,10 +1901,20 @@
       this.dangerLight.intensity = 0;
     }
 
+    _clearHint() {
+      while (this.hintGrp.children.length) this.hintGrp.remove(this.hintGrp.children[0]);
+      if (this.hintMove) {
+        this.pieceMeshes.forEach(m => m.scale.set(1, 1, 1));
+      }
+      this.hintMove = null;
+      this.hintAnim = null;
+    }
+
     _syncPieces() {
       while (this.piecesGrp.children.length) this.piecesGrp.remove(this.piecesGrp.children[0]);
       this.pieceMeshes.clear();
       this._clearFX();
+      this._clearHint();
 
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
@@ -1757,14 +1931,13 @@
 
     _refreshMarkers() {
       while (this.markerGrp.children.length) this.markerGrp.remove(this.markerGrp.children[0]);
-      while (this.hintGrp.children.length) this.hintGrp.remove(this.hintGrp.children[0]);
 
       if (this.engine.lastMove) {
         [this.engine.lastMove.from, this.engine.lastMove.to].forEach(sq => {
           const p = this.rcToWorld(sq.r, sq.c);
           const plate = new THREE.Mesh(
             new THREE.PlaneGeometry(this.SQ * 0.96, this.SQ * 0.96),
-            new THREE.MeshBasicMaterial({ color: this.flatMode ? 0xf6f669 : 0xf5c451, transparent: true, opacity: this.flatMode ? 0.52 : 0.25, side: THREE.DoubleSide })
+            new THREE.MeshBasicMaterial({ color: this.flatMode ? 0xfef08a : 0xf5c451, transparent: true, opacity: this.flatMode ? 0.52 : 0.25, side: THREE.DoubleSide })
           );
           plate.rotation.x = -Math.PI / 2; plate.position.set(p.x, this.TOP + 0.008, p.z);
           this.markerGrp.add(plate);
@@ -1773,7 +1946,15 @@
 
       if (this.selectedSq) {
         const p = this.rcToWorld(this.selectedSq.r, this.selectedSq.c);
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.37, 0.50, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+        if (this.flatMode) {
+          const fill = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+          );
+          fill.rotation.x = -Math.PI / 2; fill.position.set(p.x, this.TOP + 0.011, p.z);
+          this.markerGrp.add(fill);
+        }
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 36), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, this.TOP + 0.015, p.z);
         this.markerGrp.add(ring);
       }
@@ -1783,8 +1964,8 @@
         const key = `${m.to.r},${m.to.c}`; if (seen.has(key)) continue; seen.add(key);
         const p = this.rcToWorld(m.to.r, m.to.c);
         const mesh = m.capture
-          ? new THREE.Mesh(new THREE.RingGeometry(0.36, 0.49, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.92, side: THREE.DoubleSide }))
-          : new THREE.Mesh(new THREE.CircleGeometry(this.flatMode ? 0.19 : 0.17, 24), new THREE.MeshBasicMaterial({ color: this.flatMode ? 0x1e293b : 0x38bdf8, transparent: true, opacity: this.flatMode ? 0.34 : 0.82, side: THREE.DoubleSide }));
+          ? new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 32), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.94, side: THREE.DoubleSide }))
+          : new THREE.Mesh(new THREE.CircleGeometry(this.flatMode ? 0.20 : 0.17, 28), new THREE.MeshBasicMaterial({ color: this.flatMode ? 0x0f172a : 0x38bdf8, transparent: true, opacity: this.flatMode ? 0.34 : 0.82, side: THREE.DoubleSide }));
         mesh.rotation.x = -Math.PI / 2; mesh.position.set(p.x, this.TOP + 0.016, p.z);
         mesh.userData.pulse = !this.flatMode;
         this.markerGrp.add(mesh);
@@ -1832,7 +2013,6 @@
     }
 
     _triggerKingExplosion(loserColor, winnerColor) {
-      // Automatically switch to full 3D so King explodes dramatically!
       if (this.flatMode) this._applyFlatVisuals(false);
       const kSq = this.engine.findKing(this.engine.board, loserColor);
       if (!kSq) { this._showGameOver(winnerColor, this.engine.status.reason); return; }
@@ -1890,6 +2070,7 @@
     _executeMove(move) {
       if (this.isBusy) return;
       this.selectedSq = null; this.validMoves = [];
+      this._clearHint();
 
       const fp = this.engine.board[move.from.r][move.from.c], fMesh = this.pieceMeshes.get(fp.id);
       let rMesh = null;
@@ -1915,7 +2096,7 @@
 
       this.moveAnims.push({
         mesh: fMesh, start, end,
-        arc: this.flatMode ? 0.16 : (isKnight ? 1.38 : 0.34),
+        arc: this.flatMode ? 0.18 : (isKnight ? 1.38 : 0.34),
         tilt: !this.flatMode && isKnight,
         elapsed: 0, dur: this.flatMode ? 0.22 : (isKnight ? 0.42 : 0.30),
         onHalf: doCap,
@@ -1937,7 +2118,7 @@
       if (move.castle && rMesh) {
         this.moveAnims.push({
           mesh: rMesh, start: rMesh.position.clone(), end: this.rcToWorld(move.rookTo.r, move.rookTo.c),
-          arc: this.flatMode ? 0.15 : 0.48, tilt: false, elapsed: 0, dur: 0.34,
+          arc: this.flatMode ? 0.16 : 0.48, tilt: false, elapsed: 0, dur: 0.34,
           onDone: () => { rMesh.userData.r = move.rookTo.r; rMesh.userData.c = move.rookTo.c; }
         });
         this._banner(move.castle === 'K' ? 'King-Side Castle' : 'Queen-Side Castle', 'info', 1500);
@@ -2000,6 +2181,7 @@
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+        if (!this.kingExplode) this.setCameraPreset(this.camPreset);
       });
     }
 
@@ -2039,10 +2221,21 @@
       const mob = window.innerWidth <= 960, isFlat = preset === 'flat';
       this._applyFlatVisuals(isFlat);
 
-      if (preset === 'white') this.orbit.setView(0, 0.80, mob ? 16.4 : 14.2, 44, new THREE.Vector3(0, 0.35, 0), false);
-      else if (preset === 'black') this.orbit.setView(Math.PI, 0.80, mob ? 16.4 : 14.2, 44, new THREE.Vector3(0, 0.35, 0), false);
-      else if (preset === 'top3d') this.orbit.setView(0, 0.22, mob ? 17.6 : 14.8, 44, new THREE.Vector3(0, 0, 0), false);
-      else if (preset === 'flat') this.orbit.setView(0, 0.04, mob ? 28.5 : 23.0, 26, new THREE.Vector3(0, 0, 0), true);
+      const boardHalf = (this.SQ * 8 + 1.35) * 0.5;
+      if (preset === 'white') {
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.72) : 14.2;
+        this.orbit.setView(0, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
+      } else if (preset === 'black') {
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.72) : 14.2;
+        this.orbit.setView(Math.PI, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
+      } else if (preset === 'top3d') {
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.4, 0.92, 0.74) : 14.8;
+        this.orbit.setView(0, 0.22, Math.max(14.8, r), 44, new THREE.Vector3(0, 0, 0), false);
+      } else if (preset === 'flat') {
+        const fov = mob ? 34 : 26;
+        const r = this.orbit.computeFitRadius(fov, boardHalf + 0.16, mob ? 0.94 : 0.84, mob ? 0.74 : 0.84);
+        this.orbit.setView(0, 0.03, r, fov, new THREE.Vector3(0, 0, 0), true);
+      }
 
       document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
       this._refreshMarkers();
@@ -2056,23 +2249,126 @@
       document.getElementById('backdrop').classList.toggle('show', open && window.innerWidth <= 960);
     }
 
+    /* ------------------ UPGRADED ATTRACTIVE ANIMATED HINT ------------------ */
     showHint() {
       if (this.isBusy || this.engine.status.state !== 'playing') return;
-      while (this.hintGrp.children.length) this.hintGrp.remove(this.hintGrp.children[0]);
+      if (this.mode === 'ai' && this.engine.turn === this.aiColor) return;
+      this._clearHint();
+
       const best = this.engine.getBestMove(2); if (!best) return;
-      [best.from, best.to].forEach((sq, i) => {
-        const p = this.rcToWorld(sq.r, sq.c);
-        const r = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.46, 28), new THREE.MeshBasicMaterial({ color: i === 0 ? 0xf5c451 : 0x22c55e, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
-        r.rotation.x = -Math.PI / 2; r.position.set(p.x, this.TOP + 0.025, p.z);
-        this.hintGrp.add(r);
+      this.hintMove = best;
+      this.sfx.hint();
+
+      const piece = this.engine.board[best.from.r][best.from.c];
+      const fromPos = this.rcToWorld(best.from.r, best.from.c);
+      const toPos = this.rcToWorld(best.to.r, best.to.c);
+      const isCap = !!best.capture;
+      const targetColor = isCap ? 0xff4757 : 0x22c55e;
+
+      // 1. Source Square: Golden Glowing Tile + Pulsing Double Ring Halo (under bouncing goti!)
+      const srcPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95),
+        new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
+      );
+      srcPlate.rotation.x = -Math.PI / 2; srcPlate.position.set(fromPos.x, this.TOP + 0.018, fromPos.z);
+
+      const srcRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.50, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
+      );
+      srcRing.rotation.x = -Math.PI / 2; srcRing.position.set(fromPos.x, this.TOP + 0.026, fromPos.z);
+
+      const srcWave = new THREE.Mesh(
+        new THREE.RingGeometry(0.42, 0.49, 36),
+        new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+      );
+      srcWave.rotation.x = -Math.PI / 2; srcWave.position.set(fromPos.x, this.TOP + 0.024, fromPos.z);
+
+      // 2. Destination Square: Vibrant Glowing Target Tile + Concentric Rings + Floating Bouncing Arrow
+      const dstPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95),
+        new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.40, side: THREE.DoubleSide })
+      );
+      dstPlate.rotation.x = -Math.PI / 2; dstPlate.position.set(toPos.x, this.TOP + 0.019, toPos.z);
+
+      const dstRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.34, 0.49, 36),
+        new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
+      );
+      dstRing.rotation.x = -Math.PI / 2; dstRing.position.set(toPos.x, this.TOP + 0.028, toPos.z);
+
+      const dstDot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.18, 28),
+        new THREE.MeshBasicMaterial({ color: isCap ? 0xfda4af : 0x86efac, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+      );
+      dstDot.rotation.x = -Math.PI / 2; dstDot.position.set(toPos.x, this.TOP + 0.030, toPos.z);
+
+      // Floating Downward-Pointing 3D Beacon Arrow right over Destination Square
+      const arrowGrp = new THREE.Group();
+      const arrowMat = new THREE.MeshStandardMaterial({
+        color: targetColor,
+        emissive: targetColor,
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+        metalness: 0.25
       });
-      this._banner(`Hint: ${FILES[best.from.c]}${8-best.from.r} → ${FILES[best.to.c]}${8-best.to.r}`, 'info', 2200);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 20), arrowMat);
+      head.rotation.x = Math.PI; // Point straight down!
+      head.position.y = 0.22;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 16), arrowMat);
+      stem.position.y = 0.56;
+      arrowGrp.add(head, stem);
+      arrowGrp.position.set(toPos.x, this.TOP + 0.55, toPos.z);
+
+      // 3. Flowing Energy Path Orbs from Source Goti → Destination Square
+      const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
+      const dist = fromPos.distanceTo(toPos);
+      mid.y = this.TOP + Math.min(1.85, 0.55 + dist * 0.22);
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(fromPos.x, this.TOP + 0.26, fromPos.z),
+        mid,
+        new THREE.Vector3(toPos.x, this.TOP + 0.24, toPos.z)
+      );
+
+      // Subtle glowing guide ribbon line
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+      const guideLine = new THREE.Line(
+        lineGeo,
+        new THREE.LineBasicMaterial({ color: isCap ? 0xfb7185 : 0x4ade80, transparent: true, opacity: 0.65 })
+      );
+
+      // 7 glowing flowing orbs traveling continuously from piece → destination
+      const orbs = [];
+      const orbGeo = new THREE.SphereGeometry(0.088, 14, 14);
+      for (let i = 0; i < 7; i++) {
+        const orb = new THREE.Mesh(
+          orbGeo,
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : targetColor, transparent: true, opacity: 0.95 })
+        );
+        this.hintGrp.add(orb);
+        orbs.push(orb);
+      }
+
+      this.hintGrp.add(srcPlate, srcRing, srcWave, dstPlate, dstRing, dstDot, arrowGrp, guideLine);
+
+      // Select the hinted piece too so player can immediately tap destination with 1 click!
+      this.selectedSq = { r: best.from.r, c: best.from.c };
+      this.validMoves = this.engine.getLegalMovesFor(best.from.r, best.from.c);
+      this._refreshMarkers();
+
+      this.hintAnim = { srcRing, srcWave, dstRing, dstDot, arrowGrp, curve, orbs, toPos, isCap };
+
+      const pName = piece ? PIECE_NAMES[piece.type] : 'Piece';
+      const fromSqStr = `${FILES[best.from.c]}${8 - best.from.r}`;
+      const toSqStr = `${FILES[best.to.c]}${8 - best.to.r}`;
+      this._banner(`Hint: ${pName} ${fromSqStr} ${isCap ? '×' : '→'} ${toSqStr}`, 'hint', 3400);
     }
 
     undo() {
       if (this.moveAnims.length) return;
       this.aiReqId++; document.getElementById('ai-badge').classList.remove('show'); document.getElementById('gameover-modal').classList.remove('show');
       this.isBusy = false; this.selectedSq = null; this.validMoves = [];
+      this._clearHint();
       if (this.mode === 'ai' && this.engine.turn === 'w' && this.engine.history.length >= 2) { this.engine.undo(); this.engine.undo(); }
       else this.engine.undo();
       this._syncPieces(); this._updateUI();
@@ -2082,6 +2378,7 @@
       this.aiReqId++; document.getElementById('ai-badge').classList.remove('show');
       document.getElementById('gameover-modal').classList.remove('show'); document.getElementById('promo-modal').classList.remove('show');
       this.pendingPromo = null; this.isBusy = false; this.selectedSq = null; this.validMoves = []; this.moveAnims = [];
+      this._clearHint();
       this.timers = { w: this.baseTime, b: this.baseTime }; this.timerRunning = false;
       this.engine.reset(); this._syncPieces(); this.setCameraPreset(this.camPreset); this._updateUI();
     }
@@ -2217,14 +2514,59 @@
 
       if (this.dust && this.dust.visible) this.dust.rotation.y = t * 0.025;
 
+      // Piece Levitation + Hinted Goti Attractive Up-Down Bounce!
       this.pieceMeshes.forEach(mesh => {
+        const isHintSrc = this.hintMove && mesh.userData.r === this.hintMove.from.r && mesh.userData.c === this.hintMove.from.c;
         const isSel = this.selectedSq && mesh.userData.r === this.selectedSq.r && mesh.userData.c === this.selectedSq.c;
         const moving = this.moveAnims.some(a => a.mesh === mesh);
+
         if (!moving && !(this.kingExplode && this.kingExplode.kMesh === mesh)) {
-          const ty = isSel ? this.TOP + (this.flatMode ? 0.10 : 0.24) + Math.sin(t * 5) * 0.035 : this.TOP;
-          mesh.position.y += (ty - mesh.position.y) * Math.min(1, rawDt * 12);
+          if (isHintSrc) {
+            // Energetic smooth up-down jump bounce on the suggested piece!
+            const bounce = Math.abs(Math.sin(t * 4.8));
+            const height = this.flatMode ? 0.34 : 0.48;
+            mesh.position.y = this.TOP + 0.06 + bounce * height;
+            const pulseS = 1 + bounce * (this.flatMode ? 0.09 : 0.05);
+            mesh.scale.set(pulseS, pulseS, pulseS);
+          } else {
+            const ty = isSel ? this.TOP + (this.flatMode ? 0.12 : 0.24) + Math.sin(t * 5) * 0.035 : this.TOP;
+            mesh.position.y += (ty - mesh.position.y) * Math.min(1, rawDt * 12);
+            mesh.scale.set(1, 1, 1);
+          }
         }
       });
+
+      // Animate Hint Path Orbs, Pulsing Target Rings & Floating Downward Arrow
+      if (this.hintAnim) {
+        const ha = this.hintAnim;
+        const p1 = 1 + Math.sin(t * 6.0) * 0.10;
+        ha.srcRing.scale.set(p1, p1, 1);
+
+        const waveP = (t * 1.15) % 1;
+        const ws = 0.95 + waveP * 0.65;
+        ha.srcWave.scale.set(ws, ws, 1);
+        ha.srcWave.material.opacity = (1 - waveP) * 0.85;
+
+        const p2 = 1 + Math.sin(t * 7.2) * 0.12;
+        ha.dstRing.scale.set(p2, p2, 1);
+        const dp = 0.85 + Math.abs(Math.sin(t * 5.0)) * 0.35;
+        ha.dstDot.scale.set(dp, dp, 1);
+
+        // Downward-pointing 3D beacon arrow bobbing up & down right over destination square
+        const baseArrowY = ha.isCap ? (this.flatMode ? 0.38 : 1.45) : (this.flatMode ? 0.32 : 0.42);
+        ha.arrowGrp.position.y = this.TOP + baseArrowY + Math.abs(Math.sin(t * 5.2)) * 0.42;
+        ha.arrowGrp.rotation.y = t * 2.4;
+        ha.arrowGrp.visible = !this.flatMode || true;
+
+        // Flowing glowing orbs moving from source piece → destination square
+        const count = ha.orbs.length;
+        for (let i = 0; i < count; i++) {
+          const u = ((i / count) + t * 0.65) % 1;
+          ha.curve.getPoint(u, ha.orbs[i].position);
+          const sc = 0.55 + Math.sin(u * Math.PI) * 0.75;
+          ha.orbs[i].scale.setScalar(sc);
+        }
+      }
 
       this.markerGrp.children.forEach(c => { if (c.userData.pulse) { const s = 1 + Math.sin(t * 5.2) * 0.09; c.scale.set(s, s, 1); } });
       if (this.checkRing.visible) { const s = 1 + Math.sin(t * 9) * 0.12; this.checkRing.scale.set(s, s, 1); }
