@@ -4,29 +4,61 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>BlastMate — 3D Chess</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fde047'/%3E%3Cstop offset='100%25' stop-color='%23c68419'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M16 46h32v5H16v-5zm2-4L13 21l12 7 7-13 7 13 12-7-5 21H18z' fill='url(%23g)'/%3E%3C/svg%3E" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   /* =========================================================
      PART 2 (CSS) YAHAN PASTE KARNA HAI (is comment ko hata kar)
      ========================================================= */
-
 :root {
     --bg: #050812;
+    --bg-grad: radial-gradient(circle at 50% 35%, #162242 0%, #090f20 55%, #040710 100%);
     --panel: rgba(11, 17, 32, 0.88);
     --panel-solid: #0d1528;
-    --card: rgba(255, 255, 255, 0.04);
+    --card: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-hover: rgba(255, 255, 255, 0.13);
     --border: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(245, 196, 81, 0.48);
+    --border-strong: rgba(245, 196, 81, 0.5);
     --gold: #f5c451;
-    --gold-soft: rgba(245, 196, 81, 0.16);
+    --gold-soft: rgba(245, 196, 81, 0.17);
+    --gold-text: #fde68a;
     --cyan: #38bdf8;
     --emerald: #22c55e;
     --emerald-soft: rgba(34, 197, 94, 0.18);
+    --emerald-text: #86efac;
     --orange: #f97316;
     --red: #f43f5e;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+    --eval-track: #1b2438;
+  }
+
+  /* ================= LIGHT MODE VARIABLES ================= */
+  body.light-mode {
+    --bg: #e8eef6;
+    --bg-grad: radial-gradient(circle at 50% 30%, #ffffff 0%, #e7eef8 58%, #d2dfee 100%);
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-solid: #ffffff;
+    --card: rgba(15, 23, 42, 0.038);
+    --surface: rgba(15, 23, 42, 0.06);
+    --surface-hover: rgba(15, 23, 42, 0.11);
+    --border: rgba(15, 23, 42, 0.12);
+    --border-strong: rgba(180, 120, 14, 0.52);
+    --gold: #b4780e;
+    --gold-soft: rgba(217, 152, 26, 0.16);
+    --gold-text: #855206;
+    --cyan: #0284c7;
+    --emerald: #16a34a;
+    --emerald-soft: rgba(22, 163, 74, 0.15);
+    --emerald-text: #15803d;
+    --orange: #ea580c;
+    --red: #e11d48;
+    --text: #0f172a;
+    --muted: #526075;
+    --shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+    --eval-track: #334155;
   }
 
   * {
@@ -42,9 +74,10 @@
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #162242 0%, #090f20 55%, #040710 100%);
+    background: var(--bg-grad);
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: var(--text);
+    transition: background 0.35s ease, color 0.25s ease;
   }
 
   #canvas-wrap {
@@ -90,15 +123,15 @@
     border: 1px solid var(--border);
     border-radius: 99px;
     padding: 8px 6px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
   }
   #eval-bar {
     position: relative;
     width: 10px;
     height: 196px;
     border-radius: 99px;
-    background: #1b2438;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--eval-track);
+    border: 1px solid var(--border);
     overflow: hidden;
   }
   #eval-fill {
@@ -107,7 +140,7 @@
     bottom: 0;
     width: 100%;
     height: 50%;
-    background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+    background: linear-gradient(180deg, #ffffff 0%, #dbe4f0 100%);
     border-radius: 99px;
     transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -134,9 +167,7 @@
     pointer-events: none;
     transition: right 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  body.sidebar-open .top-hud {
-    right: 334px;
-  }
+  body.sidebar-open .top-hud { right: 334px; }
 
   .hud-left {
     display: flex;
@@ -144,6 +175,7 @@
     align-items: flex-start;
     gap: 7px;
     pointer-events: none;
+    min-width: 0;
   }
 
   .hud-pill {
@@ -157,7 +189,16 @@
     border: 1px solid var(--border);
     border-radius: 15px;
     padding: 7px 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hud-right-pill { gap: 6px; flex-shrink: 0; }
+
+  .sub-pills {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    pointer-events: none;
   }
 
   .opening-pill {
@@ -165,34 +206,57 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(11, 17, 32, 0.78);
+    background: var(--panel);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(245, 196, 81, 0.25);
+    border: 1px solid var(--border);
     border-radius: 99px;
     padding: 4px 11px;
     font-size: 11px;
     font-weight: 700;
-    color: #cbd5e1;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    max-width: 280px;
+    color: var(--muted);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    max-width: 260px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     transition: all 0.25s ease;
   }
   .opening-pill svg { color: var(--gold); flex-shrink: 0; }
-  .opening-pill.detected {
-    border-color: rgba(245, 196, 81, 0.6);
-    color: var(--gold);
-    background: rgba(18, 27, 48, 0.9);
-  }
+  .opening-pill.detected { border-color: var(--border-strong); color: var(--gold); }
 
-  .brand {
-    display: flex;
+  /* Move Quality Pill */
+  .quality-pill {
+    pointer-events: auto;
+    display: none;
     align-items: center;
-    gap: 9px;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    animation: qPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .quality-pill.show { display: inline-flex; }
+  @keyframes qPop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+  .quality-pill.q-book    { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.65); color: #d8b4fe; }
+  .quality-pill.q-best    { background: rgba(34, 197, 94, 0.22);  border: 1px solid rgba(74, 222, 128, 0.65);  color: #4ade80; }
+  .quality-pill.q-good    { background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(56, 189, 248, 0.65);  color: #38bdf8; }
+  .quality-pill.q-inacc   { background: rgba(245, 196, 81, 0.22); border: 1px solid rgba(245, 196, 81, 0.65);  color: #f5c451; }
+  .quality-pill.q-mistake { background: rgba(249, 115, 22, 0.24); border: 1px solid rgba(251, 146, 60, 0.7);   color: #fb923c; }
+  .quality-pill.q-blunder { background: rgba(244, 63, 94, 0.25);  border: 1px solid rgba(251, 113, 133, 0.75); color: #fb7185; }
+  body.light-mode .quality-pill.q-book    { color: #7e22ce; }
+  body.light-mode .quality-pill.q-best    { color: #15803d; }
+  body.light-mode .quality-pill.q-good    { color: #0369a1; }
+  body.light-mode .quality-pill.q-inacc   { color: #a16207; }
+  body.light-mode .quality-pill.q-mistake { color: #c2410c; }
+  body.light-mode .quality-pill.q-blunder { color: #be123c; }
+
+  .brand { display: flex; align-items: center; gap: 9px; }
   .brand-logo {
     width: 30px;
     height: 30px;
@@ -205,52 +269,20 @@
     box-shadow: 0 4px 14px rgba(245, 196, 81, 0.35);
     flex-shrink: 0;
   }
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.05;
-  }
-  .brand-name {
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: var(--gold);
-  }
-  .brand-sub {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 1.4px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+  .brand-name { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.4px; color: var(--muted); margin-top: 2px; }
+  .divider { width: 1px; height: 22px; background: var(--border); }
 
-  .divider {
-    width: 1px;
-    height: 22px;
-    background: var(--border);
-  }
-
-  .turn-box {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .turn-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    border: 2px solid var(--gold);
-  }
-  .turn-dot.w { background: #f8fafc; box-shadow: 0 0 10px rgba(255, 255, 255, 0.75); }
-  .turn-dot.b { background: #1e293b; box-shadow: 0 0 10px rgba(56, 189, 248, 0.65); }
+  .turn-box { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .turn-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--gold); flex-shrink: 0; }
+  .turn-dot.w { background: #f8fafc; box-shadow: 0 0 8px rgba(255, 255, 255, 0.7); }
+  .turn-dot.b { background: #1e293b; box-shadow: 0 0 8px rgba(56, 189, 248, 0.55); }
 
   .ai-badge {
     display: none;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     font-size: 11px;
     color: var(--cyan);
     font-weight: 700;
@@ -280,22 +312,22 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
     font-weight: 700;
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface);
     border: 1px solid transparent;
     transition: all 0.2s;
   }
-  .clock-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .clock-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .clock-dot.w { background: #f8fafc; border: 1px solid #94a3b8; }
   .clock-dot.b { background: #1e293b; border: 1px solid #cbd5e1; }
   .clock.active { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
-  .clock.low { background: rgba(244, 63, 94, 0.2); border-color: var(--red); color: #fda4af; }
+  .clock.low { background: rgba(244, 63, 94, 0.2); border-color: var(--red); color: var(--red); }
 
   .hud-btn {
     height: 34px;
     padding: 0 10px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--text);
     font-size: 12px;
     font-weight: 700;
@@ -304,17 +336,61 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    flex-shrink: 0;
     transition: all 0.2s ease;
   }
   .hud-btn.sq { width: 34px; padding: 0; }
-  .hud-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
+  .hud-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
   .hud-btn.active { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
-  .hud-btn.top-active { background: var(--emerald-soft); border-color: rgba(34, 197, 94, 0.65); color: #86efac; }
+  .hud-btn.top-active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-text); }
+
+  /* ================= REPLAY FLOATING BANNER ================= */
+  .replay-banner {
+    position: fixed;
+    bottom: 54px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    z-index: 32;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--cyan);
+    border-radius: 999px;
+    padding: 7px 14px 7px 18px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--cyan);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .replay-banner.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .replay-live-btn {
+    background: var(--cyan);
+    color: #06131f;
+    border: none;
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.18s;
+  }
+  .replay-live-btn:hover { filter: brightness(1.1); }
 
   /* ================= EVENT BANNER ================= */
   #banner {
     position: fixed;
-    top: 74px;
+    top: 76px;
     left: 50%;
     transform: translateX(-50%) scale(0.86);
     z-index: 40;
@@ -338,10 +414,10 @@
     box-shadow: 0 0 34px rgba(244, 63, 94, 0.72);
   }
   #banner.info {
-    background: rgba(13, 21, 40, 0.94);
+    background: var(--panel-solid);
     border: 1px solid var(--gold);
     color: var(--gold);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   }
   #banner.hint {
     background: linear-gradient(135deg, rgba(16, 34, 58, 0.96), rgba(12, 48, 38, 0.96));
@@ -372,11 +448,7 @@
     pointer-events: none;
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
   }
-  .sidebar.open {
-    transform: translateX(0);
-    opacity: 1;
-    pointer-events: auto;
-  }
+  .sidebar.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
 
   .sidebar-head {
     padding: 14px 16px;
@@ -384,7 +456,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(255, 255, 255, 0.025);
+    background: var(--card);
   }
   .sidebar-title {
     display: flex;
@@ -401,7 +473,7 @@
     height: 30px;
     border-radius: 9px;
     border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--muted);
     cursor: pointer;
     display: inline-flex;
@@ -409,11 +481,7 @@
     justify-content: center;
     transition: all 0.2s;
   }
-  .close-btn:hover {
-    background: rgba(244, 63, 94, 0.18);
-    border-color: rgba(244, 63, 94, 0.5);
-    color: #fda4af;
-  }
+  .close-btn:hover { background: rgba(244, 63, 94, 0.18); border-color: var(--red); color: var(--red); }
 
   .sidebar-body {
     flex: 1;
@@ -424,11 +492,11 @@
     gap: 10px;
   }
   .sidebar-body::-webkit-scrollbar { width: 5px; }
-  .sidebar-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
+  .sidebar-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 
   .card {
     background: var(--card);
-    border: 1px solid rgba(255, 255, 255, 0.075);
+    border: 1px solid var(--border);
     border-radius: 14px;
     padding: 11px;
   }
@@ -451,7 +519,7 @@
     padding: 8px 10px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.055);
+    background: var(--surface);
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
@@ -462,25 +530,16 @@
     justify-content: center;
     gap: 6px;
   }
-  .btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+  .btn:hover { background: var(--surface-hover); transform: translateY(-1px); }
   .btn:active { transform: translateY(0); }
-  .btn.active {
-    background: var(--gold-soft);
-    border-color: rgba(245, 196, 81, 0.65);
-    color: var(--gold);
-    box-shadow: inset 0 0 12px rgba(245, 196, 81, 0.1);
-  }
-  .btn.top-opt.active {
-    background: var(--emerald-soft);
-    border-color: rgba(34, 197, 94, 0.65);
-    color: #86efac;
-  }
+  .btn.active { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
+  .btn.top-opt.active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-text); }
   .btn.primary {
     background: linear-gradient(135deg, #f5c451, #d4901e);
     border-color: transparent;
     color: #0f172a;
     font-weight: 800;
-    box-shadow: 0 6px 18px rgba(245, 196, 81, 0.25);
+    box-shadow: 0 6px 18px rgba(245, 196, 81, 0.28);
   }
   .btn.primary:hover { filter: brightness(1.07); }
 
@@ -495,16 +554,12 @@
     padding: 2px 7px;
     border-radius: 99px;
   }
-  .elo-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-  }
+  .elo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
   .elo-btn {
     padding: 7px 2px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface);
     color: var(--text);
     cursor: pointer;
     display: flex;
@@ -513,33 +568,16 @@
     gap: 2px;
     transition: all 0.18s ease;
   }
-  .elo-btn span {
-    font-size: 11px;
-    font-weight: 800;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  .elo-btn small {
-    font-size: 9px;
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .elo-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
-  .elo-btn.active {
-    background: var(--gold-soft);
-    border-color: var(--gold);
-    color: var(--gold);
-    box-shadow: 0 0 12px rgba(245, 196, 81, 0.22);
-  }
-  .elo-btn.active small { color: #fde68a; }
+  .elo-btn span { font-size: 11px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .elo-btn small { font-size: 9px; color: var(--muted); font-weight: 600; }
+  .elo-btn:hover { background: var(--surface-hover); transform: translateY(-1px); }
+  .elo-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+  .elo-btn.active small { color: var(--gold-text); }
 
   /* ================= BOARD COLOR SWATCHES ================= */
-  .swatch-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-  }
+  .swatch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .swatch-btn {
-    background: rgba(255, 255, 255, 0.045);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 11px;
     padding: 7px 3px 6px;
@@ -556,18 +594,14 @@
     width: 24px;
     height: 24px;
     border-radius: 7px;
-    border: 2px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    border: 2px solid var(--border);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
   }
-  .swatch-btn:hover { background: rgba(255, 255, 255, 0.11); transform: translateY(-1px); }
-  .swatch-btn.active {
-    background: var(--gold-soft);
-    border-color: var(--gold);
-    color: var(--gold);
-  }
+  .swatch-btn:hover { background: var(--surface-hover); transform: translateY(-1px); }
+  .swatch-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
   .swatch-btn.active .swatch-dot { border-color: var(--gold); }
 
-  /* ================= THREAT RADAR TOGGLE ================= */
+  /* ================= THREAT RADAR & TOGGLES ================= */
   .toggle-lbl {
     display: inline-flex;
     align-items: center;
@@ -586,8 +620,8 @@
     justify-content: space-between;
     padding: 8px 10px;
     border-radius: 10px;
-    background: rgba(249, 115, 22, 0.09);
-    border: 1px solid rgba(249, 115, 22, 0.3);
+    background: rgba(249, 115, 22, 0.1);
+    border: 1px solid rgba(249, 115, 22, 0.34);
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;
@@ -595,37 +629,70 @@
   .radar-toggle input { accent-color: var(--orange); width: 15px; height: 15px; cursor: pointer; }
   .radar-info { display: flex; align-items: center; gap: 7px; }
   .radar-info small { color: var(--muted); font-weight: 500; font-size: 10.5px; }
-  .radar-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--orange);
-    box-shadow: 0 0 9px var(--orange);
+  .radar-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 9px var(--orange); }
+
+  /* ================= LIVE ACCURACY METERS ================= */
+  .acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .acc-item { display: flex; flex-direction: column; gap: 5px; }
+  .acc-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+  .acc-head strong { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .acc-track {
+    height: 7px;
+    border-radius: 99px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .acc-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .acc-fill.w { background: linear-gradient(90deg, #38bdf8, #4ade80); }
+  .acc-fill.b { background: linear-gradient(90deg, #a855f7, #f5c451); }
+  .go-acc-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 11px 12px;
+    margin-bottom: 16px;
+    text-align: left;
   }
 
-  /* ================= CAPTURED & HISTORY ================= */
-  .cap-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 24px;
-    gap: 6px;
-    padding: 3px 0;
-  }
+  /* ================= CAPTURED & HISTORY REPLAY ================= */
+  .cap-row { display: flex; align-items: center; justify-content: space-between; min-height: 24px; gap: 6px; padding: 3px 0; }
   .cap-pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-  .cap-empty { font-size: 11px; color: rgba(148, 163, 184, 0.55); font-style: italic; }
+  .cap-empty { font-size: 11px; color: var(--muted); opacity: 0.65; font-style: italic; }
   .adv-badge {
     font-size: 11px;
     font-weight: 800;
-    color: #4ade80;
-    background: rgba(34, 197, 94, 0.15);
+    color: var(--emerald-text);
+    background: var(--emerald-soft);
     padding: 2px 7px;
     border-radius: 99px;
     display: none;
   }
 
+  .replay-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .rep-btn {
+    padding: 6px 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.16s;
+  }
+  .rep-btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--cyan); color: var(--cyan); }
+  .rep-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
   .history-grid {
-    max-height: 150px;
+    max-height: 155px;
     overflow-y: auto;
     display: grid;
     grid-template-columns: 28px 1fr 1fr;
@@ -634,17 +701,29 @@
   }
   .h-num { color: var(--muted); text-align: right; padding: 4px 2px; }
   .h-move {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface);
     padding: 4px 8px;
     border-radius: 7px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    border: 1px solid transparent;
+    transition: 0.15s;
   }
-  .h-move.latest {
-    background: var(--gold-soft);
-    color: var(--gold);
-    border: 1px solid rgba(245, 196, 81, 0.45);
-  }
+  .h-move:hover { background: var(--surface-hover); }
+  .h-move.latest { background: var(--gold-soft); color: var(--gold); border-color: var(--border-strong); }
+  .h-move.replaying { background: rgba(56, 189, 248, 0.2); color: var(--cyan); border-color: var(--cyan); }
+  .q-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .q-dot.q-book    { background: #c084fc; }
+  .q-dot.q-best    { background: #22c55e; }
+  .q-dot.q-good    { background: #38bdf8; }
+  .q-dot.q-inacc   { background: #eab308; }
+  .q-dot.q-mistake { background: #f97316; }
+  .q-dot.q-blunder { background: #f43f5e; }
 
   .hint-bar {
     position: fixed;
@@ -652,12 +731,12 @@
     bottom: 14px;
     z-index: 15;
     font-size: 11px;
-    color: rgba(226, 232, 240, 0.72);
-    background: rgba(9, 13, 22, 0.62);
+    color: var(--muted);
+    background: var(--panel);
     backdrop-filter: blur(8px);
     padding: 6px 13px;
     border-radius: 99px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
     pointer-events: none;
   }
 
@@ -676,12 +755,12 @@
     border-radius: 17px;
     padding: 7px;
     gap: 6px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   }
   .m-btn {
     flex: 1;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--surface);
+    border: 1px solid var(--border);
     color: var(--text);
     border-radius: 11px;
     padding: 8px 3px;
@@ -695,13 +774,13 @@
     transition: 0.18s;
   }
   .m-btn.accent { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
-  .m-btn.top-active { background: var(--emerald-soft); border-color: rgba(34, 197, 94, 0.6); color: #86efac; }
+  .m-btn.top-active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-text); }
 
   .backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 15, 0.58);
+    background: rgba(2, 6, 15, 0.52);
     backdrop-filter: blur(3px);
     z-index: 30;
   }
@@ -712,7 +791,7 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(3, 6, 15, 0.74);
+    background: rgba(3, 6, 15, 0.72);
     backdrop-filter: blur(10px);
     display: none;
     align-items: center;
@@ -726,9 +805,9 @@
     border-radius: 22px;
     padding: 24px;
     width: 100%;
-    max-width: 375px;
+    max-width: 380px;
     text-align: center;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    box-shadow: var(--shadow);
     animation: pop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
@@ -745,12 +824,12 @@
     justify-content: center;
   }
   .modal-title { font-size: 21px; font-weight: 800; color: var(--gold); margin-bottom: 6px; letter-spacing: 0.4px; }
-  .modal-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+  .modal-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
 
   .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
   .promo-opt {
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(245, 196, 81, 0.35);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
     border-radius: 14px;
     padding: 12px 4px;
     color: var(--text);
@@ -776,35 +855,39 @@
     padding: 24px;
   }
 
-  /* ================= RESPONSIVE MOBILE BREAKPOINT ================= */
+  /* ================= RESPONSIVE MOBILE BREAKPOINT (ZERO CLIPPING) ================= */
   @media (max-width: 960px) {
     .top-hud, body.sidebar-open .top-hud {
-      left: 10px;
-      right: 10px;
-      top: 10px;
-      gap: 6px;
+      left: 8px;
+      right: 8px;
+      top: 8px;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: nowrap;
     }
-    .hud-pill { padding: 6px 9px; gap: 7px; border-radius: 13px; }
+    .hud-pill { padding: 5px 7px; gap: 5px; border-radius: 12px; }
+    .hud-right-pill { gap: 4px; }
+    .brand-logo { width: 25px; height: 25px; border-radius: 7px; }
     .brand-text, .divider, #btn-top-quick, #btn-settings-toggle { display: none; }
-    .clock { padding: 4px 7px; font-size: 11.5px; }
-    .turn-box { font-size: 12px; }
+    .clocks { gap: 4px; }
+    .clock { padding: 3px 5px; font-size: 10.5px; gap: 4px; border-radius: 7px; }
+    .clock-dot { width: 6px; height: 6px; }
+    .turn-box { font-size: 11.5px; gap: 5px; }
+    .turn-dot { width: 9px; height: 9px; }
+    .hud-btn.sq { width: 28px; height: 28px; border-radius: 8px; }
+    .hud-btn.sq svg { width: 14px; height: 14px; }
 
-    /* Mobile par Evaluation Bar top HUD ke neeche slim horizontal bar ban jayega */
     #eval-wrap {
-      left: 10px;
-      right: 10px;
-      top: 58px;
+      left: 8px;
+      right: 8px;
+      top: 50px;
       transform: none;
       flex-direction: row;
       padding: 4px 10px;
       gap: 8px;
       border-radius: 11px;
     }
-    #eval-bar {
-      flex: 1;
-      height: 7px;
-      width: auto;
-    }
+    #eval-bar { flex: 1; height: 7px; width: auto; }
     #eval-fill {
       height: 100% !important;
       top: 0;
@@ -812,17 +895,17 @@
       background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
     }
 
-    .opening-pill {
+    .sub-pills {
       position: fixed;
-      top: 88px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 10.5px;
-      padding: 3px 10px;
-      max-width: calc(100vw - 24px);
+      top: 79px;
+      left: 8px;
+      right: 8px;
+      justify-content: center;
     }
+    .opening-pill, .quality-pill { font-size: 10.5px; padding: 3px 9px; }
 
-    #banner { top: 118px; font-size: 12px; padding: 7px 18px; }
+    #banner { top: 110px; font-size: 12px; padding: 7px 18px; }
+    .replay-banner { bottom: 78px; font-size: 11.5px; padding: 6px 10px 6px 14px; }
 
     .sidebar {
       top: auto;
@@ -830,7 +913,7 @@
       right: 0;
       bottom: 0;
       width: 100%;
-      max-height: 80dvh;
+      max-height: 82dvh;
       border-radius: 24px 24px 0 0;
       transform: translateY(105%);
       opacity: 1;
@@ -839,6 +922,14 @@
     .mobile-bar { display: flex; }
     .hint-bar { display: none; }
   }
+
+  /* Extra-narrow phone screens (<= 410px): hide brand icon so clocks + sound never clip */
+  @media (max-width: 410px) {
+    .brand { display: none; }
+    .turn-box { font-size: 11px; }
+    .clock { font-size: 10px; padding: 3px 4px; }
+  }
+
 </style>
 </head>
 <body>
@@ -846,7 +937,7 @@
 <div id="fallback-error">
   <div>
     <h2 style="color:#f5c451;margin-bottom:10px;">3D Engine Load Nahi Ho Paya</h2>
-    <p style="color:#94a3b8;font-size:14px;">Please internet on karke reload karo taaki Three.js library load ho sake.</p>
+    <p style="color:#94a3b8;font-size:14px;">Internet connection on karke page reload karo taaki Three.js library load ho sake.</p>
   </div>
 </div>
 
@@ -865,7 +956,7 @@
 <!-- Top HUD -->
 <div class="top-hud">
   <div class="hud-left">
-    <div class="hud-pill">
+    <div class="hud-pill hud-main-pill">
       <div class="brand">
         <div class="brand-logo">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5 18h14v2H5v-2zm1-2L4 7l5 3 3-5 3 5 5-3-2 9H6z"/></svg>
@@ -883,14 +974,19 @@
       <div id="ai-badge" class="ai-badge"><span class="spinner"></span><span id="ai-badge-txt">AI</span></div>
     </div>
 
-    <!-- Live Opening Name Detector Pill -->
-    <div id="opening-pill" class="opening-pill" title="Detected Chess Opening">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      <span id="opening-name">Starting Position</span>
+    <!-- Live Opening + Last Move Quality Row -->
+    <div class="sub-pills">
+      <div id="opening-pill" class="opening-pill" title="Detected Chess Opening">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span id="opening-name">Starting Position</span>
+      </div>
+      <div id="quality-pill" class="quality-pill">
+        <span id="quality-text">Best Move</span>
+      </div>
     </div>
   </div>
 
-  <div class="hud-pill" style="gap: 7px;">
+  <div class="hud-pill hud-right-pill">
     <div id="clocks-wrap" class="clocks">
       <div id="clock-w" class="clock active"><span class="clock-dot w"></span><span id="time-w">10:00</span></div>
       <div id="clock-b" class="clock"><span class="clock-dot b"></span><span id="time-b">10:00</span></div>
@@ -899,6 +995,7 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18M12 3v18"/></svg>
       <span>2.5D Top</span>
     </button>
+    <button id="btn-theme-mode" class="hud-btn sq" title="Switch Light / Dark Mode"></button>
     <button id="btn-sound" class="hud-btn sq active" title="Toggle Sound"></button>
     <button id="btn-settings-toggle" class="hud-btn sq active" title="Open / Close Settings (Esc)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -906,7 +1003,13 @@
   </div>
 </div>
 
-<!-- Event Banner -->
+<!-- Replay Mode Floating Bar -->
+<div id="replay-banner" class="replay-banner">
+  <span id="replay-info">Replay: Move 0</span>
+  <button id="btn-replay-live" class="replay-live-btn">Back to Live</button>
+</div>
+
+<!-- Event Toast Banner -->
 <div id="banner">CHECK!</div>
 
 <!-- Desktop Controls Hint -->
@@ -963,11 +1066,21 @@
       </div>
     </div>
 
-    <!-- Live Board Color / Theme Switcher -->
+    <!-- Appearance: Light/Dark Mode + 5 Board Color Swatches -->
     <div class="card">
       <div class="card-title">
-        <span>Board Theme</span>
-        <span id="theme-label" style="color:var(--gold);text-transform:none;font-size:11px;">Royal</span>
+        <span>Appearance &amp; Board</span>
+        <span id="theme-label" style="color:var(--gold);text-transform:none;font-size:11px;">Royal Marble</span>
+      </div>
+      <div class="seg-grid-2" style="margin-bottom:9px;">
+        <button class="btn active" data-ui-mode="dark">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          Dark Mode
+        </button>
+        <button class="btn" data-ui-mode="light">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          Light Mode
+        </button>
       </div>
       <div class="swatch-grid">
         <button class="swatch-btn active" data-theme="royal" title="Royal Marble">
@@ -1051,6 +1164,24 @@
       </div>
     </div>
 
+    <!-- Live Match Accuracy Meter -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Accuracy</span>
+        <span style="font-size:10px;color:var(--muted);text-transform:none;">Auto-saved</span>
+      </div>
+      <div class="acc-grid">
+        <div class="acc-item">
+          <div class="acc-head"><span>White</span><strong id="acc-w-val">—</strong></div>
+          <div class="acc-track"><div id="acc-w-bar" class="acc-fill w"></div></div>
+        </div>
+        <div class="acc-item">
+          <div class="acc-head"><span>Black</span><strong id="acc-b-val">—</strong></div>
+          <div class="acc-track"><div id="acc-b-bar" class="acc-fill b"></div></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Captured Pieces -->
     <div class="card">
       <div class="card-title">Captured Pieces</div>
@@ -1064,11 +1195,17 @@
       </div>
     </div>
 
-    <!-- Move History -->
-    <div class="card" style="flex:1; min-height:130px;">
+    <!-- Move History + Interactive Match Replay Controls -->
+    <div class="card" style="flex:1; min-height:165px;">
       <div class="card-title">
-        <span>Move History</span>
+        <span>History &amp; Replay</span>
         <span id="move-count" style="color:var(--gold);">0 moves</span>
+      </div>
+      <div class="replay-controls">
+        <button id="rep-first" class="rep-btn" title="Start Position">⏮</button>
+        <button id="rep-prev" class="rep-btn" title="Previous Move">◀</button>
+        <button id="rep-next" class="rep-btn" title="Next Move">▶</button>
+        <button id="rep-last" class="rep-btn" title="Live Position">⏭</button>
       </div>
       <div id="history-grid" class="history-grid"></div>
     </div>
@@ -1111,16 +1248,26 @@
   </div>
 </div>
 
-<!-- Game Over Modal -->
+<!-- Game Over Modal + Match Accuracy Summary -->
 <div id="gameover-modal" class="modal">
   <div class="modal-card">
     <div id="go-badge" class="modal-badge"></div>
     <div id="go-title" class="modal-title">CHECKMATE!</div>
     <div id="go-sub" class="modal-sub">White wins!</div>
+    <div class="go-acc-box">
+      <div class="acc-item">
+        <div class="acc-head"><span>White Accuracy</span><strong id="go-acc-w">—</strong></div>
+        <div class="acc-track"><div id="go-acc-w-bar" class="acc-fill w"></div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span>Black Accuracy</span><strong id="go-acc-b">—</strong></div>
+        <div class="acc-track"><div id="go-acc-b-bar" class="acc-fill b"></div></div>
+      </div>
+    </div>
     <div class="seg-grid-2" style="gap: 10px; margin-bottom: 10px;">
       <button id="go-view" class="btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        View Board
+        View / Replay
       </button>
       <button id="go-pgn" class="btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -1145,9 +1292,11 @@
   }
 
   /* ==========================================================================
-     0. CONSTANTS, ELO TIERS, OPENING BOOK & HD 2D/2.5D TOKEN ARTWORK
+     0. CONSTANTS, ELO TIERS, OPENING BOOK & LAZY HD TEXTURE BUILDERS
      ========================================================================== */
   const ICONS = {
+    sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+    moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
     soundOn: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
     soundOff: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
     trophy: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
@@ -1164,7 +1313,6 @@
     2000: { name: 'Master',   depth: 3, noise: 0,   blunder: 0.00, qSearch: true,  book: true  }
   };
 
-  // Classic Chess Opening Book (Prefix matched on SAN history)
   const OPENING_BOOK = [
     ['e4 e5 Nf3 Nc6 Bb5 a6', 'Ruy Lopez (Morphy Defense)'],
     ['e4 e5 Nf3 Nc6 Bb5', 'Ruy Lopez'],
@@ -1219,6 +1367,12 @@
     return '';
   }
 
+  function isBookPrefix(sanList) {
+    if (!sanList.length || sanList.length > 8) return false;
+    const seq = sanList.map(s => s.replace(/[+#]/g, '')).join(' ');
+    return OPENING_BOOK.some(([moves]) => moves === seq || moves.startsWith(seq + ' '));
+  }
+
   function pieceSVG(type, color, size = 20) {
     const fill = color === 'w' ? '#f8fafc' : '#334155';
     const stroke = color === 'w' ? '#0f172a' : '#e2e8f0';
@@ -1267,12 +1421,12 @@
     const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
   }
 
-  // HD Glossy 2D/2.5D Medallion Token Texture (384x384)
-  function makeTopTokenTex(type, color) {
-    const sz = 384, cv = document.createElement('canvas');
-    cv.width = sz; cv.height = sz;
+  // Lazy-generated HD Glossy 2.5D Medallion Token Texture
+  function makeTopTokenTex(type, color, isMob = false) {
+    const sz = isMob ? 256 : 384;
+    const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
     const ctx = cv.getContext('2d'), isW = color === 'w';
-    const cx = sz / 2, cy = sz / 2;
+    const cx = sz / 2, cy = sz / 2, sc = sz / 384;
 
     const outerGrad = ctx.createLinearGradient(0, 0, sz, sz);
     if (isW) { outerGrad.addColorStop(0, '#fff7dc'); outerGrad.addColorStop(0.5, '#e2b24f'); outerGrad.addColorStop(1, '#9c6e1b'); }
@@ -1280,14 +1434,14 @@
     ctx.fillStyle = outerGrad;
     ctx.beginPath(); ctx.arc(cx, cy, sz * 0.49, 0, Math.PI * 2); ctx.fill();
 
-    const g = ctx.createRadialGradient(sz * 0.36, sz * 0.30, 18, cx, cy, sz * 0.46);
+    const g = ctx.createRadialGradient(sz * 0.36, sz * 0.30, 14 * sc, cx, cy, sz * 0.46);
     if (isW) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.65, '#f6efe0'); g.addColorStop(1, '#d8c5a1'); }
     else { g.addColorStop(0, '#36435e'); g.addColorStop(0.62, '#1d2538'); g.addColorStop(1, '#0d121e'); }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, sz * 0.445, 0, Math.PI * 2); ctx.fill();
 
     ctx.strokeStyle = isW ? 'rgba(202, 150, 56, 0.55)' : 'rgba(148, 163, 184, 0.38)';
-    ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, sz * 0.41, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4 * sc; ctx.beginPath(); ctx.arc(cx, cy, sz * 0.41, 0, Math.PI * 2); ctx.stroke();
 
     const gloss = ctx.createLinearGradient(0, sz * 0.06, 0, sz * 0.48);
     gloss.addColorStop(0, isW ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.22)');
@@ -1295,14 +1449,14 @@
     ctx.fillStyle = gloss;
     ctx.beginPath(); ctx.ellipse(cx, sz * 0.25, sz * 0.32, sz * 0.16, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.save(); ctx.translate(cx, cy + 8); ctx.scale(1.42, 1.42);
+    ctx.save(); ctx.translate(cx, cy + 8 * sc); ctx.scale(1.42 * sc, 1.42 * sc);
     const pieceGrad = ctx.createLinearGradient(0, -76, 0, 58);
     if (isW) { pieceGrad.addColorStop(0, '#2a3449'); pieceGrad.addColorStop(1, '#0f172a'); }
     else { pieceGrad.addColorStop(0, '#ffffff'); pieceGrad.addColorStop(0.75, '#e8e0cf'); pieceGrad.addColorStop(1, '#cbb997'); }
     ctx.fillStyle = pieceGrad; ctx.strokeStyle = isW ? '#d4a146' : '#0f172a';
     ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.shadowColor = isW ? 'rgba(15,23,42,0.28)' : 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+    ctx.shadowBlur = 10 * sc; ctx.shadowOffsetY = 5 * sc;
 
     const drawBasePedestal = (y = 39, w = 86) => {
       rRect(ctx, -w / 2, y, w, 17, 7); ctx.fill(); ctx.stroke();
@@ -1355,12 +1509,12 @@
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(cv);
-    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = isMob ? 4 : 8;
     return tex;
   }
 
   /* ==========================================================================
-     1. PROCEDURAL WEB AUDIO ENGINE
+     1. LAZY WEB AUDIO ENGINE (Initializes only on first user tap/move)
      ========================================================================== */
   class SoundFX {
     constructor() { this.enabled = true; this.ctx = null; }
@@ -1455,7 +1609,7 @@
   }
 
   /* ==========================================================================
-     2. COMPLETE FIDE CHESS ENGINE + 400–2000 ELO AI + THREAT RADAR + PGN
+     2. FIDE CHESS ENGINE + MOVE QUALITY/ACCURACY + 400–2000 ELO AI
      ========================================================================== */
   const FILES = ['a','b','c','d','e','f','g','h'];
   const VALS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
@@ -1509,7 +1663,6 @@
       }
       return null;
     }
-    // Returns lowest attacker value attacking (r, c), or Infinity if not attacked
     minAttackerVal(board, r, c, by) {
       let minV = Infinity;
       const pd = by === 'w' ? 1 : -1;
@@ -1549,7 +1702,6 @@
       const k = this.findKing(board, color);
       return k ? this.isSquareAttacked(board, k.r, k.c, color === 'w' ? 'b' : 'w') : false;
     }
-    // Smart Threat Radar: Finds pieces of `color` that are hanging OR attacked by a cheaper piece!
     getThreatenedSquares(color) {
       const opp = color === 'w' ? 'b' : 'w', list = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
@@ -1680,16 +1832,45 @@
       if (m.promotion) s += '=' + m.promotion.toUpperCase();
       return s + (isMate ? '#' : inCheck ? '+' : '');
     }
-    makeMove(move) {
+    _classifyMoveQuality(boardBefore, crBefore, epBefore, mover, move, san, isMate) {
+      if (isMate) return { code: 'q-best', label: 'Checkmate!', acc: 100 };
+      const nextSans = [...this.history.map(h => h.san), san];
+      if (typeof isBookPrefix === 'function' && isBookPrefix(nextSans)) {
+        return { code: 'q-book', label: 'Book Move', acc: 100 };
+      }
+      const maxing = mover === 'w';
+      const piece = boardBefore[move.from.r][move.from.c];
+      const playedBoard = this._simulate(boardBefore, move);
+      const playedCr = this._nextCastling(crBefore, move, piece);
+      const playedEp = move.doublePawn ? { r: (move.from.r + move.to.r) / 2, c: move.from.c } : null;
+      const playedScore = this._minimax(playedBoard, playedCr, playedEp, 1, -Infinity, Infinity, !maxing, false);
+      const bestScore = this._minimax(boardBefore, crBefore, epBefore, 2, -Infinity, Infinity, maxing, false);
+      const cpLoss = maxing ? Math.max(0, bestScore - playedScore) : Math.max(0, playedScore - bestScore);
+
+      if (cpLoss <= 18)  return { code: 'q-best',    label: 'Best Move',  acc: 100 };
+      if (cpLoss <= 55)  return { code: 'q-good',    label: 'Good Move',  acc: Math.round(94 - (cpLoss - 18) * 0.35) };
+      if (cpLoss <= 125) return { code: 'q-inacc',   label: 'Inaccuracy', acc: Math.round(78 - (cpLoss - 55) * 0.30) };
+      if (cpLoss <= 245) return { code: 'q-mistake', label: 'Mistake',    acc: Math.round(54 - (cpLoss - 125) * 0.24) };
+      return { code: 'q-blunder', label: 'Blunder', acc: Math.max(5, Math.round(24 - Math.min(19, (cpLoss - 245) * 0.04))) };
+    }
+    makeMove(move, opts = {}) {
       const piece = this.board[move.from.r][move.from.c]; if (!piece) return null;
       const legalBefore = this.getAllLegalMoves(this.turn);
       const boardBefore = this._clone(this.board);
+      const crBefore = { ...this.castling };
+      const epBefore = this.enPassant ? { ...this.enPassant } : null;
+      const mover = this.turn;
+
       const snap = {
-        board: boardBefore, turn: this.turn, castling: { ...this.castling },
-        enPassant: this.enPassant ? { ...this.enPassant } : null, halfMoveClock: this.halfMoveClock,
-        captured: { w: [...this.captured.w], b: [...this.captured.b] }, posCounts: { ...this.posCounts },
-        lastMove: this.lastMove, status: { ...this.status }, san: ''
+        board: boardBefore, turn: mover, castling: crBefore, enPassant: epBefore,
+        halfMoveClock: this.halfMoveClock,
+        captured: { w: [...this.captured.w], b: [...this.captured.b] },
+        posCounts: { ...this.posCounts },
+        lastMove: this.lastMove, status: { ...this.status },
+        san: '', quality: null,
+        move: { from: { ...move.from }, to: { ...move.to }, promotion: move.promotion || null }
       };
+
       const moved = { ...piece };
       this.board[move.from.r][move.from.c] = null;
       let cap = null;
@@ -1718,8 +1899,12 @@
       else this.status = { state: 'playing', winner: null, reason: '' };
 
       snap.san = this._buildSAN(move, piece, legalBefore, boardBefore, inCheck, isMate);
+      snap.quality = opts.presetQuality !== undefined
+        ? opts.presetQuality
+        : (opts.skipQuality ? null : this._classifyMoveQuality(boardBefore, crBefore, epBefore, mover, move, snap.san, isMate));
+
       this.history.push(snap);
-      this.lastMove = { ...move, piece: moved, capturedPiece: cap, san: snap.san, inCheck, isMate };
+      this.lastMove = { ...move, piece: moved, capturedPiece: cap, san: snap.san, inCheck, isMate, quality: snap.quality };
       return this.lastMove;
     }
     undo() {
@@ -1729,6 +1914,23 @@
       this.halfMoveClock = s.halfMoveClock; this.captured = s.captured; this.posCounts = s.posCounts;
       this.lastMove = s.lastMove; this.status = s.status;
       return true;
+    }
+    getBoardAtPly(ply) {
+      if (ply <= 0) return this.history.length ? this.history[0].board : this.board;
+      if (ply >= this.history.length) return this.board;
+      return this.history[ply].board;
+    }
+    getAccuracy() {
+      let wSum = 0, wCnt = 0, bSum = 0, bCnt = 0;
+      for (const h of this.history) {
+        if (!h.quality) continue;
+        if (h.turn === 'w') { wSum += h.quality.acc; wCnt++; }
+        else { bSum += h.quality.acc; bCnt++; }
+      }
+      return { w: wCnt ? Math.round(wSum / wCnt) : null, b: bCnt ? Math.round(bSum / bCnt) : null };
+    }
+    getCompactMoves() {
+      return this.history.map(h => ({ f: [h.move.from.r, h.move.from.c], t: [h.move.to.r, h.move.to.c], p: h.move.promotion, q: h.quality }));
     }
     getPGN(whiteName = 'White', blackName = 'Black') {
       const res = this.status.state === 'checkmate' || this.status.state === 'timeout'
@@ -1768,17 +1970,11 @@
       }
       return sc;
     }
-    // Quiescence Search (2000 ELO Master Tier — eliminates tactical capture blunders)
     _quiescence(board, cr, ep, alpha, beta, maxing, qDepth) {
       const stand = this.evaluate(board);
       if (qDepth <= 0) return stand;
-      if (maxing) {
-        if (stand >= beta) return beta;
-        if (stand > alpha) alpha = stand;
-      } else {
-        if (stand <= alpha) return alpha;
-        if (stand < beta) beta = stand;
-      }
+      if (maxing) { if (stand >= beta) return beta; if (stand > alpha) alpha = stand; }
+      else { if (stand <= alpha) return alpha; if (stand < beta) beta = stand; }
       const col = maxing ? 'w' : 'b', caps = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const p = board[r][c];
@@ -1795,15 +1991,13 @@
       if (maxing) {
         for (const { m, nb, p } of caps) {
           const v = this._quiescence(nb, this._nextCastling(cr, m, p), null, alpha, beta, false, qDepth - 1);
-          if (v >= beta) return beta;
-          if (v > alpha) alpha = v;
+          if (v >= beta) return beta; if (v > alpha) alpha = v;
         }
         return alpha;
       } else {
         for (const { m, nb, p } of caps) {
           const v = this._quiescence(nb, this._nextCastling(cr, m, p), null, alpha, beta, true, qDepth - 1);
-          if (v <= alpha) return alpha;
-          if (v < beta) beta = v;
+          if (v <= alpha) return alpha; if (v < beta) beta = v;
         }
         return beta;
       }
@@ -1843,7 +2037,6 @@
       const cfg = ELO_TIERS[elo] || ELO_TIERS[1200];
       const moves = this.getAllLegalMoves(this.turn); if (!moves.length) return null;
 
-      // Natural opening variety for 1200+ ELO on first 2 plies
       if (cfg.book && this.history.length < 2) {
         const good = moves.filter(m =>
           (m.from.r === 6 && (m.from.c === 4 || m.from.c === 3 || m.from.c === 2) && m.to.r === 4) ||
@@ -1852,12 +2045,9 @@
         );
         if (good.length) return good[Math.floor(Math.random() * good.length)];
       }
-
-      // Beginner / Casual natural imperfection
       if (cfg.blunder > 0 && Math.random() < cfg.blunder) {
         return moves[Math.floor(Math.random() * moves.length)];
       }
-
       moves.sort((a, b) => ((b.capture ? VALS[b.capture.type] : 0) + (b.promotion ? 800 : 0)) -
                            ((a.capture ? VALS[a.capture.type] : 0) + (a.promotion ? 800 : 0)));
 
@@ -1880,12 +2070,92 @@
     }
   }
 
+  /* ==========================================================================
+     2B. ZERO-HANG INLINE WEB WORKER AI (With Bulletproof Main-Thread Fallback)
+     ========================================================================== */
+  class AsyncChessAI {
+    constructor() {
+      this.worker = null;
+      this.pending = new Map();
+      this.seq = 0;
+      this.failed = false;
+    }
+    _ensureWorker() {
+      if (this.worker || this.failed) return this.worker;
+      try {
+        const code = `
+          const FILES=${JSON.stringify(FILES)};
+          const VALS=${JSON.stringify(VALS)};
+          const PST=${JSON.stringify(PST)};
+          const ELO_TIERS=${JSON.stringify(ELO_TIERS)};
+          ${ChessEngine.toString()}
+          self.onmessage = (e) => {
+            const { id, board, turn, castling, enPassant, histLen, elo } = e.data;
+            try {
+              const eng = new ChessEngine();
+              eng.board = board; eng.turn = turn; eng.castling = castling;
+              eng.enPassant = enPassant; eng.history = new Array(histLen);
+              const best = eng.getBestMove(elo);
+              self.postMessage({ id, best });
+            } catch (err) {
+              self.postMessage({ id, error: true });
+            }
+          };
+        `;
+        const blob = new Blob([code], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        this.worker = new Worker(url);
+        URL.revokeObjectURL(url);
+        this.worker.onmessage = (e) => {
+          const job = this.pending.get(e.data.id);
+          if (!job) return;
+          this.pending.delete(e.data.id);
+          if (e.data.error) job.cb(job.engine.getBestMove(job.elo));
+          else job.cb(e.data.best);
+        };
+        this.worker.onerror = () => {
+          this.failed = true;
+          this.worker = null;
+          // Flush any pending jobs safely on main thread so AI never hangs
+          const jobs = Array.from(this.pending.values());
+          this.pending.clear();
+          jobs.forEach(j => setTimeout(() => j.cb(j.engine.getBestMove(j.elo)), 20));
+        };
+      } catch (_) {
+        this.failed = true;
+      }
+      return this.worker;
+    }
+    compute(engine, elo, callback) {
+      const w = this._ensureWorker();
+      if (w) {
+        const id = ++this.seq;
+        this.pending.set(id, { engine, elo, cb: callback });
+        w.postMessage({
+          id, elo,
+          board: engine.board,
+          turn: engine.turn,
+          castling: engine.castling,
+          enPassant: engine.enPassant,
+          histLen: engine.history.length
+        });
+      } else {
+        setTimeout(() => callback(engine.getBestMove(elo)), 30);
+      }
+    }
+    cancelAll() { this.pending.clear(); }
+  }
+
+
   /* ==============================================================
      PART 4 (JS - PART B) PART 3 KE THEEK NEECHE PASTE KARNA HAI
      ============================================================== */
 /* ==========================================================================
-     3. SMOOTH 3D ORBIT & AUTO-FIT 2.5D TOP-DOWN CAMERA CONTROLLER
+     3. SMOOTH 3D ORBIT & AUTO-FIT 2.5D TOP-DOWN CAMERA
      ========================================================================== */
+  const IS_MOBILE = window.innerWidth <= 960 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const SAVE_KEY = 'blastmate_3d_state_v2';
+
   class SmoothOrbitCamera {
     constructor(camera, dom) {
       this.camera = camera; this.dom = dom;
@@ -1895,7 +2165,7 @@
       this.phi = 0.80; this.curPhi = 0.80;
       this.radius = 14.2; this.curRadius = 14.2;
       this.fov = 44; this.curFov = 44;
-      this.minRadius = 6.0; this.maxRadius = 52.0;
+      this.minRadius = 6.0; this.maxRadius = 54.0;
 
       this.pointers = new Map(); this.prevPinch = 0;
       this.isDragging = false; this.dragMoved = 0;
@@ -1987,10 +2257,11 @@
   }
 
   /* ==========================================================================
-     4. SCULPTED 3D STAUNTON PIECES + GLOSSY 2.5D MEDALLION TOKENS
+     4. SCULPTED 3D PIECES + FIXED LAZY-LOADED 2.5D GLOSSY TOKENS
      ========================================================================== */
   class PieceFactory {
     constructor() {
+      this.segs = IS_MOBILE ? 20 : 28;
       this.mats = {
         w: new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.22, metalness: 0.14 }),
         b: new THREE.MeshStandardMaterial({ color: 0x1e2534, roughness: 0.25, metalness: 0.36 }),
@@ -1999,26 +2270,32 @@
       };
       this.geos = this._buildGeos();
 
-      this.flatMats = {};
-      for (const col of ['w', 'b']) {
-        this.flatMats[col] = {};
-        const sideM = new THREE.MeshStandardMaterial({
-          color: col === 'w' ? 0xd4a448 : 0x1e293b,
-          roughness: 0.26, metalness: col === 'w' ? 0.65 : 0.45
-        });
-        for (const t of ['p','r','n','b','q','k']) {
-          const topM = new THREE.MeshStandardMaterial({ map: makeTopTokenTex(t, col), roughness: 0.20, metalness: 0.08 });
-          this.flatMats[col][t] = [sideM, topM, sideM];
-        }
-      }
-      this.tokenGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.13, 40);
-      this.tokenShadowGeo = new THREE.CircleGeometry(0.50, 32);
-      this.tokenShadowMat = new THREE.MeshBasicMaterial({ color: 0x050812, transparent: true, opacity: 0.32 });
+      this.ringPawnGeo = new THREE.TorusGeometry(0.31, 0.022, 8, this.segs);
+      this.ringPieceGeo = new THREE.TorusGeometry(0.35, 0.022, 8, this.segs);
+      this.merlonGeo = new THREE.BoxGeometry(0.12, 0.14, 0.10);
+      this.bishopCollarGeo = new THREE.TorusGeometry(0.225, 0.026, 8, this.segs);
+      this.bishopStemGeo = new THREE.CylinderGeometry(0.055, 0.075, 0.05, 14);
+      this.bishopOrbGeo = new THREE.SphereGeometry(0.082, 14, 12);
+      this.pearlGeo = new THREE.SphereGeometry(0.045, 8, 8);
+      this.queenOrbGeo = new THREE.SphereGeometry(0.085, 12, 10);
+      this.kingBandGeo = new THREE.TorusGeometry(0.28, 0.025, 8, this.segs);
+      this.crossVGeo = new THREE.BoxGeometry(0.08, 0.34, 0.08);
+      this.crossHGeo = new THREE.BoxGeometry(0.24, 0.08, 0.08);
+
+      // Lazy Cache for 2.5D Glossy Medallion Tokens
+      this.flatSideMats = null;
+      this.flatMatsCache = {};
+      this.tokenGeo = null;
+      this.tokenShadowGeo = null;
+      this.tokenShadowMat = null;
+      this.tokenRimGeo = null;
     }
-    _lathe(pts, segs = 28) {
-      const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
+
+    _lathe(pts) {
+      const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), this.segs);
       g.computeVertexNormals(); return g;
     }
+
     _buildGeos() {
       const pawn = this._lathe([[0.01,0],[0.34,0],[0.35,0.06],[0.31,0.12],[0.26,0.18],[0.18,0.34],[0.13,0.58],[0.19,0.64],[0.14,0.70],[0.12,0.74],[0.21,0.84],[0.22,0.94],[0.16,1.03],[0.01,1.07]]);
       const rook = this._lathe([[0.01,0],[0.38,0],[0.39,0.07],[0.34,0.14],[0.28,0.22],[0.22,0.44],[0.19,0.82],[0.26,0.92],[0.30,0.98],[0.30,1.12],[0.21,1.12],[0.21,1.02],[0.01,1.02]]);
@@ -2029,28 +2306,66 @@
       kShape.bezierCurveTo(0.22, 1.15, 0.32, 0.98, 0.34, 0.86); kShape.lineTo(0.25, 0.77);
       kShape.bezierCurveTo(0.14, 0.82, 0.08, 0.78, 0.08, 0.67);
       kShape.bezierCurveTo(0.18, 0.54, 0.22, 0.42, 0.20, 0.30); kShape.closePath();
-      const knightHead = new THREE.ExtrudeGeometry(kShape, { depth: 0.24, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.045, bevelThickness: 0.045 });
+      const knightHead = new THREE.ExtrudeGeometry(kShape, { depth: 0.24, bevelEnabled: true, bevelSegments: IS_MOBILE ? 2 : 4, steps: 1, bevelSize: 0.045, bevelThickness: 0.045 });
       knightHead.translate(0, 0, -0.12); knightHead.computeVertexNormals();
 
-      // Resculpted Staunton Bishop (Unth) with deep carved diagonal mitre notch
       const bishopBase = this._lathe([[0.01,0],[0.38,0],[0.39,0.07],[0.34,0.14],[0.27,0.22],[0.20,0.48],[0.15,0.78],[0.25,0.85],[0.26,0.89],[0.18,0.94],[0.01,0.94]]);
       const bShape = new THREE.Shape();
       bShape.moveTo(-0.14, 0.92); bShape.bezierCurveTo(-0.28, 1.08, -0.24, 1.35, 0.0, 1.56);
       bShape.bezierCurveTo(0.12, 1.48, 0.18, 1.39, 0.21, 1.32);
       bShape.lineTo(0.01, 1.13); bShape.lineTo(0.07, 1.07); bShape.lineTo(0.24, 1.22);
       bShape.bezierCurveTo(0.26, 1.08, 0.22, 0.97, 0.14, 0.92); bShape.closePath();
-      const bishopMitre = new THREE.ExtrudeGeometry(bShape, { depth: 0.20, bevelEnabled: true, bevelSegments: 5, steps: 1, bevelSize: 0.065, bevelThickness: 0.065 });
+      const bishopMitre = new THREE.ExtrudeGeometry(bShape, { depth: 0.20, bevelEnabled: true, bevelSegments: IS_MOBILE ? 3 : 5, steps: 1, bevelSize: 0.065, bevelThickness: 0.065 });
       bishopMitre.translate(0, 0, -0.10); bishopMitre.computeVertexNormals();
 
       const queen = this._lathe([[0.01,0],[0.41,0],[0.42,0.08],[0.36,0.16],[0.29,0.26],[0.21,0.58],[0.16,1.02],[0.27,1.12],[0.20,1.19],[0.29,1.38],[0.26,1.52],[0.18,1.55],[0.11,1.62],[0.01,1.66]]);
       const king = this._lathe([[0.01,0],[0.43,0],[0.44,0.08],[0.38,0.17],[0.30,0.28],[0.22,0.62],[0.17,1.12],[0.29,1.22],[0.21,1.30],[0.31,1.50],[0.28,1.64],[0.16,1.68],[0.01,1.70]]);
       return { pawn, rook, knightBase, knightHead, bishopBase, bishopMitre, queen, king };
     }
+
+    _getLazyFlatMat(type, color) {
+      if (!this.tokenGeo) {
+        const s = IS_MOBILE ? 28 : 40;
+        this.tokenGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.13, s);
+        this.tokenShadowGeo = new THREE.CircleGeometry(0.50, 24);
+        this.tokenShadowMat = new THREE.MeshBasicMaterial({ color: 0x050812, transparent: true, opacity: 0.30 });
+        this.tokenRimGeo = new THREE.TorusGeometry(0.452, 0.02, 8, s);
+        this.flatSideMats = {
+          w: new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.26, metalness: 0.65 }),
+          b: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.26, metalness: 0.45 })
+        };
+      }
+      const key = color + type;
+      if (!this.flatMatsCache[key]) {
+        const topM = new THREE.MeshStandardMaterial({ map: makeTopTokenTex(type, color, IS_MOBILE), roughness: 0.20, metalness: 0.08 });
+        this.flatMatsCache[key] = [this.flatSideMats[color], topM, this.flatSideMats[color]];
+      }
+      return this.flatMatsCache[key];
+    }
+
+    // FIXED: Initializes shared 2.5D geometries via _getLazyFlatMat BEFORE constructing meshes!
+    ensureFlatMesh(root, type, color) {
+      if (root.userData.meshFlat) return root.userData.meshFlat;
+      const flatMat = this._getLazyFlatMat(type, color);
+      const acc = color === 'w' ? this.mats.gold : this.mats.silver;
+      const meshFlat = new THREE.Group();
+      const shadow = new THREE.Mesh(this.tokenShadowGeo, this.tokenShadowMat);
+      shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.03, 0.012, 0.04);
+      const disc = new THREE.Mesh(this.tokenGeo, flatMat);
+      disc.position.y = 0.08; disc.castShadow = disc.receiveShadow = true;
+      const rim = new THREE.Mesh(this.tokenRimGeo, acc);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.145;
+      meshFlat.add(shadow, disc, rim);
+      root.add(meshFlat);
+      root.userData.meshFlat = meshFlat;
+      return meshFlat;
+    }
+
     create(type, color, isFlat = false) {
       const root = new THREE.Group(), mesh3D = new THREE.Group();
       const mat = this.mats[color], acc = color === 'w' ? this.mats.gold : this.mats.silver;
 
-      const baseRing = new THREE.Mesh(new THREE.TorusGeometry(type === 'p' ? 0.31 : 0.35, 0.022, 10, 24), acc);
+      const baseRing = new THREE.Mesh(type === 'p' ? this.ringPawnGeo : this.ringPieceGeo, acc);
       baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.09;
       mesh3D.add(baseRing);
 
@@ -2058,9 +2373,8 @@
         const m = new THREE.Mesh(this.geos.pawn, mat); m.castShadow = m.receiveShadow = true; mesh3D.add(m);
       } else if (type === 'r') {
         const m = new THREE.Mesh(this.geos.rook, mat); m.castShadow = m.receiveShadow = true; mesh3D.add(m);
-        const mer = new THREE.BoxGeometry(0.12, 0.14, 0.10);
         for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2, b = new THREE.Mesh(mer, mat);
+          const ang = (i / 6) * Math.PI * 2, b = new THREE.Mesh(this.merlonGeo, mat);
           b.position.set(Math.cos(ang)*0.245, 1.17, Math.sin(ang)*0.245);
           b.rotation.y = -ang; b.castShadow = true; mesh3D.add(b);
         }
@@ -2073,52 +2387,52 @@
         const base = new THREE.Mesh(this.geos.bishopBase, mat), mitre = new THREE.Mesh(this.geos.bishopMitre, mat);
         base.castShadow = base.receiveShadow = mitre.castShadow = mitre.receiveShadow = true;
         mitre.rotation.y = color === 'w' ? -0.25 : Math.PI - 0.25;
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.026, 10, 24), acc);
-        collar.rotation.x = Math.PI / 2; collar.position.y = 0.87;
-        const fStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.05, 16), acc); fStem.position.y = 1.61;
-        const fOrb = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 16), acc); fOrb.position.y = 1.69; fOrb.castShadow = true;
+        const collar = new THREE.Mesh(this.bishopCollarGeo, acc); collar.rotation.x = Math.PI / 2; collar.position.y = 0.87;
+        const fStem = new THREE.Mesh(this.bishopStemGeo, acc); fStem.position.y = 1.61;
+        const fOrb = new THREE.Mesh(this.bishopOrbGeo, acc); fOrb.position.y = 1.69; fOrb.castShadow = true;
         mesh3D.add(base, mitre, collar, fStem, fOrb);
       } else if (type === 'q') {
         const m = new THREE.Mesh(this.geos.queen, mat); m.castShadow = m.receiveShadow = true; mesh3D.add(m);
-        const pg = new THREE.SphereGeometry(0.045, 10, 10);
         for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2, p = new THREE.Mesh(pg, acc);
+          const ang = (i / 8) * Math.PI * 2, p = new THREE.Mesh(this.pearlGeo, acc);
           p.position.set(Math.cos(ang)*0.25, 1.54, Math.sin(ang)*0.25); mesh3D.add(p);
         }
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), acc); orb.position.y = 1.71; mesh3D.add(orb);
+        const orb = new THREE.Mesh(this.queenOrbGeo, acc); orb.position.y = 1.71; mesh3D.add(orb);
       } else if (type === 'k') {
         const m = new THREE.Mesh(this.geos.king, mat); m.castShadow = m.receiveShadow = true; mesh3D.add(m);
-        const band = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 24), acc);
-        band.rotation.x = Math.PI / 2; band.position.y = 1.53; mesh3D.add(band);
-        const cv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.08), acc); cv.position.y = 1.85; cv.castShadow = true;
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), acc); ch.position.y = 1.90; ch.castShadow = true;
+        const band = new THREE.Mesh(this.kingBandGeo, acc); band.rotation.x = Math.PI / 2; band.position.y = 1.53; mesh3D.add(band);
+        const cv = new THREE.Mesh(this.crossVGeo, acc); cv.position.y = 1.85; cv.castShadow = true;
+        const ch = new THREE.Mesh(this.crossHGeo, acc); ch.position.y = 1.90; ch.castShadow = true;
         mesh3D.add(cv, ch);
       }
 
-      const meshFlat = new THREE.Group();
-      const shadow = new THREE.Mesh(this.tokenShadowGeo, this.tokenShadowMat);
-      shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.03, 0.012, 0.04);
-      const disc = new THREE.Mesh(this.tokenGeo, this.flatMats[color][type]);
-      disc.position.y = 0.08; disc.castShadow = disc.receiveShadow = true;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.452, 0.02, 10, 36), acc);
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.145;
-      meshFlat.add(shadow, disc, rim);
-
-      mesh3D.visible = !isFlat; meshFlat.visible = isFlat;
-      root.add(mesh3D, meshFlat);
-      root.userData.mesh3D = mesh3D; root.userData.meshFlat = meshFlat;
+      mesh3D.visible = !isFlat;
+      root.add(mesh3D);
+      root.userData.mesh3D = mesh3D;
+      root.userData.meshFlat = null;
+      if (isFlat) {
+        const mf = this.ensureFlatMesh(root, type, color);
+        mf.visible = true;
+      }
       return root;
     }
   }
 
   /* ==========================================================================
-     5. MAIN BLASTMATE APPLICATION (5 THEMES, ELO AI, THREAT RADAR, EVAL, HINT)
+     5. MAIN BLASTMATE APP (LAZY THEMES, LIGHT/DARK, AUTO-SAVE, REPLAY, ANTI-LAG)
      ========================================================================== */
-  const BOARD_THEME_NAMES = { royal: 'Royal Marble', emerald: 'Emerald Green', ocean: 'Ocean Navy', amethyst: 'Amethyst Purple', obsidian: 'Obsidian Dark' };
+  const THEME_SPECS = {
+    royal:    { label: 'Royal Marble',    trim: 0xd4a349, m3L: ['#eadbc8','#bfa78a',7],  m3D: ['#52382b','#2b1b13',21], m2L: ['#e8dcc4','rgba(255,255,255,0.45)','#f7f0e2'], m2D: ['#6b4835','rgba(255,255,255,0.14)','#7f5741'] },
+    emerald:  { label: 'Emerald Green',   trim: 0x4ade80, m3L: ['#edf0d5','#c8cfb0',11], m3D: ['#447c3e','#264f22',29], m2L: ['#e9ebd0','rgba(255,255,255,0.45)','#f6f7e4'], m2D: ['#4a8343','rgba(255,255,255,0.15)','#5c9c53'] },
+    ocean:    { label: 'Ocean Navy',      trim: 0x38bdf8, m3L: ['#dceeff','#a8c8e8',15], m3D: ['#26547c','#13314d',33], m2L: ['#d8ecff','rgba(255,255,255,0.48)','#eef7ff'], m2D: ['#2c5d8a','rgba(255,255,255,0.15)','#3a72a6'] },
+    amethyst: { label: 'Amethyst Purple', trim: 0xc084fc, m3L: ['#efe6fb','#cab6e6',19], m3D: ['#5d3a8a','#351d54',37], m2L: ['#ece2fa','rgba(255,255,255,0.48)','#f7f2ff'], m2D: ['#6d469e','rgba(255,255,255,0.16)','#8257b8'] },
+    obsidian: { label: 'Obsidian Dark',   trim: 0xf5c451, m3L: ['#cbd5e1','#94a3b8',23], m3D: ['#262e3e','#111622',41], m2L: ['#c8d2de','rgba(255,255,255,0.40)','#dfe7f0'], m2D: ['#2c3445','rgba(255,255,255,0.12)','#3c465c'] }
+  };
 
   class BlastMateApp {
     constructor() {
       this.engine = new ChessEngine();
+      this.ai = new AsyncChessAI();
       this.sfx = new SoundFX();
       this.factory = new PieceFactory();
 
@@ -2126,12 +2440,36 @@
       this.mode = 'ai'; this.playerColor = 'w'; this.aiColor = 'b';
       this.elo = 1200; this.autoFlip = false; this.aiReqId = 0;
       this.camPreset = 'white'; this.flatMode = false;
-      this.boardTheme = 'royal'; this.threatRadar = true;
-      this.lastOpening = 'Starting Position';
+      this.boardTheme = 'royal'; this.uiMode = 'dark';
+      this.threatRadar = true; this.lastOpening = 'Starting Position';
+      this.replayPly = null;
+      this.tabPaused = false; this.rafId = null;
 
       this.baseTime = 600; this.timers = { w: 600, b: 600 }; this.timerRunning = false;
       this.selectedSq = null; this.validMoves = []; this.pendingPromo = null; this.isBusy = false;
       this.hintMove = null; this.hintAnim = null;
+
+      // Lazy theme material cache + shared FX geometries & materials (zero GPU memory leaks!)
+      this.themeCache = {};
+      this.fxGeos = {
+        shardA: new THREE.TetrahedronGeometry(0.16, 0),
+        shardB: new THREE.DodecahedronGeometry(0.13, 0),
+        crown:  new THREE.BoxGeometry(0.11, 0.22, 0.09),
+        ember:  new THREE.OctahedronGeometry(0.08, 0),
+        capA:   new THREE.OctahedronGeometry(0.095, 0),
+        capB:   new THREE.TetrahedronGeometry(0.11, 0),
+        wave:   new THREE.RingGeometry(0.18, 0.34, 30),
+        beam:   new THREE.CylinderGeometry(0.45, 0.52, 4.2, 20, 1, true)
+      };
+      this.fxMats = {
+        capW:   new THREE.MeshStandardMaterial({ color: 0xf5e8d0, roughness: 0.3, metalness: 0.45 }),
+        capB:   new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.45 }),
+        gold:   new THREE.MeshStandardMaterial({ color: 0xf5c451, emissive: 0xff7b00, emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.55 }),
+        kingW:  new THREE.MeshStandardMaterial({ color: 0xf2ece1, emissive: 0x551100, emissiveIntensity: 0.45, roughness: 0.45, metalness: 0.25 }),
+        kingB:  new THREE.MeshStandardMaterial({ color: 0x202736, emissive: 0x551100, emissiveIntensity: 0.45, roughness: 0.45, metalness: 0.25 }),
+        crown:  new THREE.MeshStandardMaterial({ color: 0xf5c451, emissive: 0x663300, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.85 }),
+        ember:  new THREE.MeshStandardMaterial({ color: 0xff6b00, emissive: 0xff4500, emissiveIntensity: 2.3, roughness: 0.3 })
+      };
 
       this.pieceMeshes = new Map(); this.squareMeshes = [];
       this.piecesGrp = new THREE.Group(); this.markerGrp = new THREE.Group();
@@ -2143,16 +2481,42 @@
       this._initScene();
       this._buildBoard();
       this._buildDust();
-      this._syncPieces();
       this._bindPointer();
       this._bindUI();
 
+      // Auto-Restore saved match & user preferences
+      const restored = this._loadState();
+      this._applyUIMode(this.uiMode, true);
+      this._syncUIControls();
+      this._syncPieces();
+
       this._setSidebarOpen(window.innerWidth > 960);
-      this.setCameraPreset('white');
+      const startCam = this.flatMode ? 'flat' : (this.mode === 'ai' && this.playerColor === 'b' ? 'black' : 'white');
+      this.setCameraPreset(startCam);
       this._updateUI();
+      if (restored && this.engine.history.length > 0) {
+        this._banner('Match Restored', 'info', 1800);
+      }
 
       this.clock = new THREE.Clock();
+
+      // Tab Visibility Auto-Pause (saves battery & prevents overheating!)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.tabPaused = true;
+          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+        } else {
+          this.tabPaused = false;
+          this.clock.getDelta();
+          this._loop();
+        }
+      });
+
       this._loop();
+
+      if (this.mode === 'ai' && this.engine.turn === this.aiColor && this.engine.status.state === 'playing') {
+        this._runAI();
+      }
     }
 
     rcToWorld(r, c) { return new THREE.Vector3((c - 3.5) * this.SQ, this.TOP, (r - 3.5) * this.SQ); }
@@ -2163,9 +2527,9 @@
       this.scene.fog = new THREE.FogExp2(0x050812, 0.018);
 
       this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 160);
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE || window.devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2174,20 +2538,23 @@
       wrap.appendChild(this.renderer.domElement);
 
       this.orbit = new SmoothOrbitCamera(this.camera, this.renderer.domElement);
-      this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 0.88));
 
-      const key = new THREE.DirectionalLight(0xfff5e4, 1.35);
-      key.position.set(8, 17, 9); key.castShadow = true;
-      key.shadow.mapSize.width = 2048; key.shadow.mapSize.height = 2048;
-      key.shadow.camera.near = 2; key.shadow.camera.far = 44;
+      this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 0.88);
+      this.scene.add(this.hemiLight);
+
+      const shadowSz = IS_MOBILE ? 1024 : 2048;
+      this.keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+      this.keyLight.position.set(8, 17, 9); this.keyLight.castShadow = true;
+      this.keyLight.shadow.mapSize.width = shadowSz; this.keyLight.shadow.mapSize.height = shadowSz;
+      this.keyLight.shadow.camera.near = 2; this.keyLight.shadow.camera.far = 44;
       const d = 8.8;
-      key.shadow.camera.left = -d; key.shadow.camera.right = d;
-      key.shadow.camera.top = d; key.shadow.camera.bottom = -d;
-      key.shadow.bias = -0.0005;
-      this.scene.add(key);
+      this.keyLight.shadow.camera.left = -d; this.keyLight.shadow.camera.right = d;
+      this.keyLight.shadow.camera.top = d; this.keyLight.shadow.camera.bottom = -d;
+      this.keyLight.shadow.bias = -0.0005;
+      this.scene.add(this.keyLight);
 
-      const rim = new THREE.DirectionalLight(0x60a5fa, 0.55);
-      rim.position.set(-10, 8, -9); this.scene.add(rim);
+      this.rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+      this.rimLight.position.set(-10, 8, -9); this.scene.add(this.rimLight);
 
       this.dangerLight = new THREE.PointLight(0xff2a44, 0, 9);
       this.dangerLight.position.set(0, 2.5, 0); this.scene.add(this.dangerLight);
@@ -2196,22 +2563,38 @@
     }
 
     _frameTex() {
-      const sz = 1024, cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
+      const sz = IS_MOBILE ? 512 : 1024, sc = sz / 1024;
+      const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#1f1611'; ctx.fillRect(0, 0, sz, sz);
-      ctx.strokeStyle = '#d4a349'; ctx.lineWidth = 6; ctx.strokeRect(46, 46, sz - 92, sz - 92);
-      ctx.fillStyle = '#e8c474'; ctx.font = 'bold 28px Georgia, serif';
+      ctx.strokeStyle = '#d4a349'; ctx.lineWidth = 6 * sc; ctx.strokeRect(46 * sc, 46 * sc, sz - 92 * sc, sz - 92 * sc);
+      ctx.fillStyle = '#e8c474'; ctx.font = `bold ${Math.round(28 * sc)}px Georgia, serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const pad = 82, step = (sz - pad * 2) / 8;
+      const pad = 82 * sc, step = (sz - pad * 2) / 8;
       for (let i = 0; i < 8; i++) {
         const p = pad + step * (i + 0.5);
-        ctx.fillText(FILES[i].toUpperCase(), p, sz - 25);
-        ctx.save(); ctx.translate(p, 25); ctx.rotate(Math.PI); ctx.fillText(FILES[i].toUpperCase(), 0, 0); ctx.restore();
+        ctx.fillText(FILES[i].toUpperCase(), p, sz - 25 * sc);
+        ctx.save(); ctx.translate(p, 25 * sc); ctx.rotate(Math.PI); ctx.fillText(FILES[i].toUpperCase(), 0, 0); ctx.restore();
         const r = String(8 - i);
-        ctx.fillText(r, 25, p);
-        ctx.save(); ctx.translate(sz - 25, p); ctx.rotate(Math.PI); ctx.fillText(r, 0, 0); ctx.restore();
+        ctx.fillText(r, 25 * sc, p);
+        ctx.save(); ctx.translate(sz - 25 * sc, p); ctx.rotate(Math.PI); ctx.fillText(r, 0, 0); ctx.restore();
       }
       const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+
+    // Lazy Theme Material Builder
+    _getThemeMats(themeKey, forFlat) {
+      const spec = THEME_SPECS[themeKey] || THEME_SPECS.royal;
+      if (!this.themeCache[themeKey]) this.themeCache[themeKey] = { trim: spec.trim };
+      const c = this.themeCache[themeKey];
+      if (forFlat && !c.m2L) {
+        c.m2L = new THREE.MeshStandardMaterial({ map: makeFlatTileTex(...spec.m2L), roughness: 0.42, metalness: 0.03 });
+        c.m2D = new THREE.MeshStandardMaterial({ map: makeFlatTileTex(...spec.m2D), roughness: 0.45, metalness: 0.04 });
+      } else if (!forFlat && !c.m3L) {
+        c.m3L = new THREE.MeshStandardMaterial({ map: makeMarbleTex(...spec.m3L), roughness: 0.28, metalness: 0.08 });
+        c.m3D = new THREE.MeshStandardMaterial({ map: makeMarbleTex(...spec.m3D), roughness: 0.32, metalness: 0.10 });
+      }
+      return c;
     }
 
     _buildBoard() {
@@ -2226,51 +2609,13 @@
       const trim = new THREE.Mesh(new THREE.BoxGeometry(fSpan + 0.08, 0.05, fSpan + 0.08), this.trimMat);
       trim.position.y = -0.22; this.scene.add(trim);
 
-      // 5 Curated Live Board Themes (Each with tailored 3D Marble + crisp 2.5D Flat textures!)
-      this.boardThemes = {
-        royal: {
-          trim: 0xd4a349,
-          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#eadbc8', '#bfa78a', 7), roughness: 0.28, metalness: 0.08 }),
-          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#52382b', '#2b1b13', 21), roughness: 0.32, metalness: 0.08 }),
-          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#e8dcc4', 'rgba(255,255,255,0.45)', '#f7f0e2'), roughness: 0.42, metalness: 0.03 }),
-          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#6b4835', 'rgba(255,255,255,0.14)', '#7f5741'), roughness: 0.45, metalness: 0.03 })
-        },
-        emerald: {
-          trim: 0x4ade80,
-          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#edf0d5', '#c8cfb0', 11), roughness: 0.30, metalness: 0.05 }),
-          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#447c3e', '#264f22', 29), roughness: 0.34, metalness: 0.06 }),
-          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#e9ebd0', 'rgba(255,255,255,0.45)', '#f6f7e4'), roughness: 0.42, metalness: 0.03 }),
-          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#4a8343', 'rgba(255,255,255,0.15)', '#5c9c53'), roughness: 0.45, metalness: 0.03 })
-        },
-        ocean: {
-          trim: 0x38bdf8,
-          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#dceeff', '#a8c8e8', 15), roughness: 0.26, metalness: 0.08 }),
-          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#26547c', '#13314d', 33), roughness: 0.30, metalness: 0.12 }),
-          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#d8ecff', 'rgba(255,255,255,0.48)', '#eef7ff'), roughness: 0.40, metalness: 0.03 }),
-          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#2c5d8a', 'rgba(255,255,255,0.15)', '#3a72a6'), roughness: 0.44, metalness: 0.04 })
-        },
-        amethyst: {
-          trim: 0xc084fc,
-          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#efe6fb', '#cab6e6', 19), roughness: 0.28, metalness: 0.08 }),
-          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#5d3a8a', '#351d54', 37), roughness: 0.32, metalness: 0.12 }),
-          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#ece2fa', 'rgba(255,255,255,0.48)', '#f7f2ff'), roughness: 0.42, metalness: 0.03 }),
-          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#6d469e', 'rgba(255,255,255,0.16)', '#8257b8'), roughness: 0.45, metalness: 0.04 })
-        },
-        obsidian: {
-          trim: 0xf5c451,
-          m3L: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#cbd5e1', '#94a3b8', 23), roughness: 0.26, metalness: 0.14 }),
-          m3D: new THREE.MeshStandardMaterial({ map: makeMarbleTex('#262e3e', '#111622', 41), roughness: 0.28, metalness: 0.22 }),
-          m2L: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#c8d2de', 'rgba(255,255,255,0.40)', '#dfe7f0'), roughness: 0.40, metalness: 0.05 }),
-          m2D: new THREE.MeshStandardMaterial({ map: makeFlatTileTex('#2c3445', 'rgba(255,255,255,0.12)', '#3c465c'), roughness: 0.44, metalness: 0.08 })
-        }
-      };
-
       const sqGeo = new THREE.BoxGeometry(this.SQ, 0.08, this.SQ);
       this.squareMeshes = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const initTheme = this._getThemeMats(this.boardTheme, false);
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const light = (r + c) % 2 === 0;
-          const m = new THREE.Mesh(sqGeo, light ? this.boardThemes.royal.m3L : this.boardThemes.royal.m3D);
+          const m = new THREE.Mesh(sqGeo, light ? initTheme.m3L : initTheme.m3D);
           const pos = this.rcToWorld(r, c);
           m.position.set(pos.x, this.TOP - 0.04, pos.z);
           m.receiveShadow = true; m.userData = { r, c, light };
@@ -2284,17 +2629,42 @@
     }
 
     _buildDust() {
-      const cnt = 95, g = new THREE.BufferGeometry(), arr = new Float32Array(cnt * 3);
+      const cnt = IS_MOBILE ? 45 : 90, g = new THREE.BufferGeometry(), arr = new Float32Array(cnt * 3);
       for (let i = 0; i < cnt; i++) {
         arr[i*3] = (Math.random() - 0.5) * 26; arr[i*3+1] = 0.6 + Math.random() * 11; arr[i*3+2] = (Math.random() - 0.5) * 26;
       }
       g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-      this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf5c451, size: 0.075, transparent: true, opacity: 0.36 }));
+      this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf5c451, size: 0.075, transparent: true, opacity: 0.34 }));
       this.scene.add(this.dust);
     }
 
+    /* ------------------ LIGHT / DARK MODE (UI + 3D LIGHTING SYNC) ------------------ */
+    _applyUIMode(mode, skipSave = false) {
+      this.uiMode = mode === 'light' ? 'light' : 'dark';
+      const isLight = this.uiMode === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+
+      const topBtn = document.getElementById('btn-theme-mode');
+      topBtn.innerHTML = isLight ? ICONS.moon : ICONS.sun;
+      topBtn.title = isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+      document.querySelectorAll('[data-ui-mode]').forEach(b => b.classList.toggle('active', b.dataset.uiMode === this.uiMode));
+
+      this.scene.fog.color.setHex(isLight ? 0xdbe6f4 : 0x050812);
+      this.scene.fog.density = this.flatMode ? 0.0014 : (isLight ? 0.0085 : 0.018);
+      this.hemiLight.color.setHex(isLight ? 0xffffff : 0xdbeafe);
+      this.hemiLight.groundColor.setHex(isLight ? 0x94a3b8 : 0x1e1b2e);
+      this.hemiLight.intensity = isLight ? 1.15 : 0.88;
+      this.keyLight.intensity = isLight ? 1.25 : 1.35;
+      this.rimLight.color.setHex(isLight ? 0xe0f2fe : 0x60a5fa);
+      this.rimLight.intensity = isLight ? 0.65 : 0.55;
+      this.renderer.toneMappingExposure = isLight ? 1.08 : 1.15;
+      if (this.dust) this.dust.visible = !this.flatMode && !isLight;
+
+      if (!skipSave) this._saveState();
+    }
+
     _applyBoardTheme() {
-      const th = this.boardThemes[this.boardTheme] || this.boardThemes.royal;
+      const th = this._getThemeMats(this.boardTheme, this.flatMode);
       this.trimMat.color.setHex(th.trim);
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
@@ -2304,27 +2674,44 @@
             : (sq.userData.light ? th.m3L : th.m3D);
         }
       }
+      document.getElementById('theme-label').textContent = (THEME_SPECS[this.boardTheme] || THEME_SPECS.royal).label;
     }
 
     _applyFlatVisuals(enabled) {
       this.flatMode = enabled;
-      this.scene.fog.density = enabled ? 0.0018 : 0.018;
+      this.scene.fog.density = enabled ? 0.0014 : (this.uiMode === 'light' ? 0.0085 : 0.018);
       this._applyBoardTheme();
       const rotY = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
       this.pieceMeshes.forEach(mesh => {
         if (mesh.userData.mesh3D) mesh.userData.mesh3D.visible = !enabled;
-        if (mesh.userData.meshFlat) { mesh.userData.meshFlat.visible = enabled; mesh.userData.meshFlat.rotation.y = rotY; }
+        if (enabled) {
+          const mf = this.factory.ensureFlatMesh(mesh, mesh.userData.type, mesh.userData.color);
+          mf.visible = true;
+          mf.rotation.y = rotY;
+        } else if (mesh.userData.meshFlat) {
+          mesh.userData.meshFlat.visible = false;
+        }
       });
-      if (this.dust) this.dust.visible = !enabled;
+      if (this.dust) this.dust.visible = !enabled && this.uiMode !== 'light';
       document.getElementById('btn-top-quick').classList.toggle('top-active', enabled);
       document.getElementById('m-top').classList.toggle('top-active', enabled);
     }
 
+    _disposeMat(mat) {
+      if (!mat) return;
+      if (Array.isArray(mat)) mat.forEach(m => m.dispose && m.dispose());
+      else if (mat.dispose) mat.dispose();
+    }
+
     _clearFX() {
+      if (this.kingExplode && this.kingExplode.hotMat) this._disposeMat(this.kingExplode.hotMat);
       this.kingExplode = null; this.orbit.locked = false; this.timeScale = 1; this.shake = 0;
-      this.particles.forEach(p => this.fxGrp.remove(p.mesh)); this.particles = [];
-      this.shockwaves.forEach(s => this.fxGrp.remove(s.mesh)); this.shockwaves = [];
-      this.beams.forEach(b => this.fxGrp.remove(b.mesh)); this.beams = [];
+      this.particles.forEach(p => this.fxGrp.remove(p.mesh));
+      this.particles = [];
+      this.shockwaves.forEach(s => { this.fxGrp.remove(s.mesh); this._disposeMat(s.mesh.material); });
+      this.shockwaves = [];
+      this.beams.forEach(b => { this.fxGrp.remove(b.mesh); this._disposeMat(b.mesh.material); });
+      this.beams = [];
       this.dangerLight.intensity = 0;
       document.getElementById('check-vignette').classList.remove('show');
     }
@@ -2337,36 +2724,34 @@
 
     _refreshRadar() {
       while (this.radarGrp.children.length) this.radarGrp.remove(this.radarGrp.children[0]);
-      if (!this.threatRadar || this.engine.status.state !== 'playing') return;
-      // Show hanging/attacked pieces for the human side whose turn it is
+      if (!this.threatRadar || this.replayPly !== null || this.engine.status.state !== 'playing') return;
       const side = this.mode === 'ai' ? this.playerColor : this.engine.turn;
       if (this.mode === 'ai' && this.engine.turn !== this.playerColor) return;
-      const threats = this.engine.getThreatenedSquares(side);
-      for (const sq of threats) {
+      for (const sq of this.engine.getThreatenedSquares(side)) {
         const p = this.rcToWorld(sq.r, sq.c);
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.41, 0.51, 32),
+          new THREE.RingGeometry(0.41, 0.51, 28),
           new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
         );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(p.x, this.TOP + 0.017, p.z);
+        ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, this.TOP + 0.017, p.z);
         this.radarGrp.add(ring);
       }
     }
 
-    _syncPieces() {
+    _syncPieces(boardOverride = null) {
       while (this.piecesGrp.children.length) this.piecesGrp.remove(this.piecesGrp.children[0]);
       this.pieceMeshes.clear();
-      this._clearFX();
-      this._clearHint();
+      if (!boardOverride) { this._clearFX(); this._clearHint(); }
+
+      const b = boardOverride || this.engine.board;
       const rotY = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
 
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          const p = this.engine.board[r][c]; if (!p) continue;
+          const p = b[r][c]; if (!p) continue;
           const mesh = this.factory.create(p.type, p.color, this.flatMode);
           mesh.position.copy(this.rcToWorld(r, c));
-          mesh.userData.meshFlat.rotation.y = rotY;
+          if (mesh.userData.meshFlat) mesh.userData.meshFlat.rotation.y = rotY;
           mesh.userData.id = p.id; mesh.userData.r = r; mesh.userData.c = c;
           mesh.userData.color = p.color; mesh.userData.type = p.type;
           this.piecesGrp.add(mesh); this.pieceMeshes.set(p.id, mesh);
@@ -2378,8 +2763,12 @@
     _refreshMarkers() {
       while (this.markerGrp.children.length) this.markerGrp.remove(this.markerGrp.children[0]);
 
-      if (this.engine.lastMove) {
-        [this.engine.lastMove.from, this.engine.lastMove.to].forEach(sq => {
+      const activeMove = this.replayPly !== null
+        ? (this.replayPly > 0 ? this.engine.history[this.replayPly - 1]?.move : null)
+        : this.engine.lastMove;
+
+      if (activeMove) {
+        [activeMove.from, activeMove.to].forEach(sq => {
           const p = this.rcToWorld(sq.r, sq.c);
           const plate = new THREE.Mesh(
             new THREE.PlaneGeometry(this.SQ * 0.96, this.SQ * 0.96),
@@ -2390,7 +2779,7 @@
         });
       }
 
-      if (this.selectedSq) {
+      if (this.replayPly === null && this.selectedSq) {
         const p = this.rcToWorld(this.selectedSq.r, this.selectedSq.c);
         if (this.flatMode) {
           const fill = new THREE.Mesh(
@@ -2400,26 +2789,28 @@
           fill.rotation.x = -Math.PI / 2; fill.position.set(p.x, this.TOP + 0.011, p.z);
           this.markerGrp.add(fill);
         }
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 36), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, this.TOP + 0.015, p.z);
         this.markerGrp.add(ring);
       }
 
-      const seen = new Set();
-      for (const m of this.validMoves) {
-        const key = `${m.to.r},${m.to.c}`; if (seen.has(key)) continue; seen.add(key);
-        const p = this.rcToWorld(m.to.r, m.to.c);
-        const mesh = m.capture
-          ? new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 32), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.94, side: THREE.DoubleSide }))
-          : new THREE.Mesh(new THREE.CircleGeometry(this.flatMode ? 0.20 : 0.17, 28), new THREE.MeshBasicMaterial({ color: this.flatMode ? 0x0f172a : 0x38bdf8, transparent: true, opacity: this.flatMode ? 0.34 : 0.82, side: THREE.DoubleSide }));
-        mesh.rotation.x = -Math.PI / 2; mesh.position.set(p.x, this.TOP + 0.016, p.z);
-        mesh.userData.pulse = !this.flatMode;
-        this.markerGrp.add(mesh);
+      if (this.replayPly === null) {
+        const seen = new Set();
+        for (const m of this.validMoves) {
+          const key = `${m.to.r},${m.to.c}`; if (seen.has(key)) continue; seen.add(key);
+          const p = this.rcToWorld(m.to.r, m.to.c);
+          const mesh = m.capture
+            ? new THREE.Mesh(new THREE.RingGeometry(0.39, 0.51, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.94, side: THREE.DoubleSide }))
+            : new THREE.Mesh(new THREE.CircleGeometry(this.flatMode ? 0.20 : 0.17, 24), new THREE.MeshBasicMaterial({ color: this.flatMode ? 0x0f172a : 0x38bdf8, transparent: true, opacity: this.flatMode ? 0.34 : 0.82, side: THREE.DoubleSide }));
+          mesh.rotation.x = -Math.PI / 2; mesh.position.set(p.x, this.TOP + 0.016, p.z);
+          mesh.userData.pulse = !this.flatMode;
+          this.markerGrp.add(mesh);
+        }
       }
 
       this._refreshRadar();
 
-      const inCheck = this.engine.isInCheck(this.engine.turn);
+      const inCheck = this.replayPly === null && this.engine.isInCheck(this.engine.turn);
       document.getElementById('check-vignette').classList.toggle('show', inCheck && this.engine.status.state === 'playing');
       if (inCheck && !this.kingExplode) {
         const k = this.engine.findKing(this.engine.board, this.engine.turn);
@@ -2433,29 +2824,99 @@
       }
     }
 
+    /* ------------------ AUTO-SAVE & INTERACTIVE MATCH REPLAY ------------------ */
+    _saveState() {
+      try {
+        const data = {
+          mode: this.mode, playerColor: this.playerColor, elo: this.elo,
+          boardTheme: this.boardTheme, uiMode: this.uiMode, flatMode: this.flatMode,
+          baseTime: this.baseTime, timers: this.timers,
+          autoFlip: this.autoFlip, threatRadar: this.threatRadar,
+          moves: this.engine.getCompactMoves()
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    _loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        if (d.mode === 'ai' || d.mode === 'pvp') this.mode = d.mode;
+        if (d.playerColor === 'w' || d.playerColor === 'b') { this.playerColor = d.playerColor; this.aiColor = d.playerColor === 'w' ? 'b' : 'w'; }
+        if (ELO_TIERS[d.elo]) this.elo = d.elo;
+        if (THEME_SPECS[d.boardTheme]) this.boardTheme = d.boardTheme;
+        if (d.uiMode === 'light' || d.uiMode === 'dark') this.uiMode = d.uiMode;
+        if (typeof d.flatMode === 'boolean') this.flatMode = d.flatMode;
+        if (typeof d.baseTime === 'number') this.baseTime = d.baseTime;
+        if (typeof d.autoFlip === 'boolean') this.autoFlip = d.autoFlip;
+        if (typeof d.threatRadar === 'boolean') this.threatRadar = d.threatRadar;
+
+        if (Array.isArray(d.moves) && d.moves.length > 0) {
+          for (const mv of d.moves) {
+            const legal = this.engine.getLegalMovesFor(mv.f[0], mv.f[1]);
+            const found = legal.find(x => x.to.r === mv.t[0] && x.to.c === mv.t[1] && (x.promotion || null) === (mv.p || null));
+            if (!found) break;
+            this.engine.makeMove(found, { presetQuality: mv.q || null });
+          }
+          if (d.timers && typeof d.timers.w === 'number' && typeof d.timers.b === 'number') {
+            this.timers = { w: d.timers.w, b: d.timers.b };
+            this.timerRunning = this.engine.history.length > 0 && this.engine.status.state === 'playing';
+          }
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    setReplayPly(ply) {
+      const total = this.engine.history.length;
+      if (total === 0) return;
+      const clamped = Math.max(0, Math.min(total, ply));
+      if (clamped >= total) { this.exitReplay(); return; }
+      this.replayPly = clamped;
+      this.selectedSq = null; this.validMoves = [];
+      this._clearHint();
+      this._syncPieces(this.engine.getBoardAtPly(clamped));
+      const snap = clamped > 0 ? this.engine.history[clamped - 1] : null;
+      document.getElementById('replay-info').textContent = snap
+        ? `Replay: Move ${clamped}/${total} (${snap.san})`
+        : `Replay: Start (0/${total})`;
+      document.getElementById('replay-banner').classList.add('show');
+      this._updateUI();
+    }
+
+    exitReplay() {
+      if (this.replayPly === null) return;
+      this.replayPly = null;
+      document.getElementById('replay-banner').classList.remove('show');
+      this._syncPieces();
+      this._updateUI();
+    }
+
     /* ------------------ FX & SIGNATURE CHECKMATE KING SHATTER ------------------ */
     _shockwave(pos, hex, maxScale = 2.5, dur = 0.5) {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.34, 34), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(this.fxGeos.wave, new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
       m.rotation.x = -Math.PI / 2; m.position.set(pos.x, this.TOP + 0.03, pos.z);
       this.fxGrp.add(m); this.shockwaves.push({ mesh: m, age: 0, dur, maxScale });
     }
 
     _captureBurst(pos, color) {
-      const col = color === 'w' ? 0xf5e8d0 : 0x475569;
-      for (let i = 0; i < 18; i++) {
-        const geo = i % 3 === 0 ? new THREE.OctahedronGeometry(0.08 + Math.random()*0.06, 0) : new THREE.TetrahedronGeometry(0.09 + Math.random()*0.07, 0);
-        const mat = new THREE.MeshStandardMaterial({ color: i % 4 === 0 ? 0xf5c451 : col, emissive: i % 4 === 0 ? 0xff7b00 : 0x000000, emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.5 });
-        const mesh = new THREE.Mesh(geo, mat);
+      const count = IS_MOBILE ? 11 : 18;
+      const mMain = color === 'w' ? this.fxMats.capW : this.fxMats.capB;
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(i % 3 === 0 ? this.fxGeos.capA : this.fxGeos.capB, i % 4 === 0 ? this.fxMats.gold : mMain);
         mesh.position.set(pos.x, pos.y + 0.35 + Math.random()*0.45, pos.z);
         const a = Math.random()*Math.PI*2, s = 2 + Math.random()*3.2;
         this.fxGrp.add(mesh);
-        this.particles.push({ mesh, vel: new THREE.Vector3(Math.cos(a)*s, 2.5 + Math.random()*3.4, Math.sin(a)*s), rot: new THREE.Vector3(Math.random()*10, Math.random()*10, Math.random()*10), age: 0, life: 0.85 + Math.random()*0.45, persist: false });
+        this.particles.push({ mesh, vel: new THREE.Vector3(Math.cos(a)*s, 2.5 + Math.random()*3.4, Math.sin(a)*s), rot: new THREE.Vector3(Math.random()*10, Math.random()*10, Math.random()*10), age: 0, life: 0.85 + Math.random()*0.4, persist: false });
       }
       this._shockwave(pos, 0xf43f5e, 2.1, 0.42);
     }
 
     _promoBeam(pos) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 4.2, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.68, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(this.fxGeos.beam, new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.68, side: THREE.DoubleSide }));
       m.position.set(pos.x, this.TOP + 2.1, pos.z);
       this.fxGrp.add(m); this.beams.push({ mesh: m, age: 0, dur: 0.95 });
       this._shockwave(pos, 0xf5c451, 2.8, 0.68);
@@ -2487,18 +2948,15 @@
       this._shockwave(ks.kPos, 0xff3b30, 5.4, 0.85);
       setTimeout(() => this._shockwave(ks.kPos, 0xf5c451, 4.0, 0.75), 90);
 
-      const baseCol = ks.loserColor === 'w' ? 0xf2ece1 : 0x202736;
-      for (let i = 0; i < 44; i++) {
-        const isCrown = i < 8, isEmber = i >= 33;
-        const geo = isCrown ? new THREE.BoxGeometry(0.11, 0.22, 0.09)
-                  : isEmber ? new THREE.OctahedronGeometry(0.08, 0)
-                  : (i % 2 === 0 ? new THREE.TetrahedronGeometry(0.13 + Math.random()*0.14, 0) : new THREE.DodecahedronGeometry(0.10 + Math.random()*0.11, 0));
-        const mat = new THREE.MeshStandardMaterial({
-          color: isCrown ? 0xf5c451 : isEmber ? 0xff6b00 : baseCol,
-          emissive: isEmber ? 0xff4500 : isCrown ? 0x663300 : 0x551100,
-          emissiveIntensity: isEmber ? 2.3 : 0.45, roughness: isCrown ? 0.25 : 0.45, metalness: isCrown ? 0.85 : 0.25
-        });
-        const m = new THREE.Mesh(geo, mat); m.castShadow = !isEmber;
+      const mBase = ks.loserColor === 'w' ? this.fxMats.kingW : this.fxMats.kingB;
+      const total = IS_MOBILE ? 28 : 44;
+      const crownEnd = Math.floor(total * 0.2), emberStart = Math.floor(total * 0.75);
+      for (let i = 0; i < total; i++) {
+        const isCrown = i < crownEnd, isEmber = i >= emberStart;
+        const geo = isCrown ? this.fxGeos.crown : isEmber ? this.fxGeos.ember : (i % 2 === 0 ? this.fxGeos.shardA : this.fxGeos.shardB);
+        const m = new THREE.Mesh(geo, isCrown ? this.fxMats.crown : isEmber ? this.fxMats.ember : mBase);
+        m.castShadow = !isEmber && !IS_MOBILE;
+        m.scale.setScalar(0.75 + Math.random() * 0.65);
         m.position.set(ks.kPos.x + (Math.random()-0.5)*0.35, ks.kPos.y + 0.2 + Math.random()*1.55, ks.kPos.z + (Math.random()-0.5)*0.35);
         const a = Math.random()*Math.PI*2, spd = (isEmber ? 3.5 : 2.3) + Math.random()*5.2, up = (isCrown ? 5.8 : 3.3) + Math.random()*4.8;
         this.fxGrp.add(m);
@@ -2506,8 +2964,8 @@
       }
 
       const cross = new THREE.Group(), gm = this.factory.mats.gold;
-      const cv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.08), gm);
-      const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), gm); ch.position.y = 0.05;
+      const cv = new THREE.Mesh(this.factory.crossVGeo, gm);
+      const ch = new THREE.Mesh(this.factory.crossHGeo, gm); ch.position.y = 0.05;
       cross.add(cv, ch); cross.position.set(ks.kPos.x, ks.kPos.y + 1.85, ks.kPos.z);
       this.fxGrp.add(cross);
       this.particles.push({ mesh: cross, vel: new THREE.Vector3((Math.random()-0.5)*2.6, 7.4, (Math.random()-0.5)*2.6), rot: new THREE.Vector3(12, 9, 10), age: 0, life: 999, persist: true });
@@ -2515,7 +2973,7 @@
 
     /* ------------------ MOVE EXECUTION ------------------ */
     _executeMove(move) {
-      if (this.isBusy) return;
+      if (this.isBusy || this.replayPly !== null) return;
       this.selectedSq = null; this.validMoves = [];
       this._clearHint();
 
@@ -2554,7 +3012,7 @@
             this.piecesGrp.remove(fMesh);
             const nm = this.factory.create(move.promotion, fp.color, this.flatMode);
             nm.position.copy(end);
-            nm.userData.meshFlat.rotation.y = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
+            if (nm.userData.meshFlat) nm.userData.meshFlat.rotation.y = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
             nm.userData.id = fp.id; nm.userData.r = move.to.r; nm.userData.c = move.to.c; nm.userData.color = fp.color; nm.userData.type = move.promotion;
             this.piecesGrp.add(nm); this.pieceMeshes.set(fp.id, nm);
             this._promoBeam(end);
@@ -2575,7 +3033,7 @@
     }
 
     _afterMove(res) {
-      this._refreshMarkers(); this._updateUI();
+      this._refreshMarkers(); this._updateUI(); this._saveState();
       if (this.engine.status.state === 'checkmate') { this._triggerKingExplosion(this.engine.turn, this.engine.status.winner); return; }
       if (this.engine.status.state === 'draw') {
         this.isBusy = false; this._banner(`DRAW — ${this.engine.status.reason}`, 'info', 2600);
@@ -2593,10 +3051,14 @@
       document.getElementById('ai-badge').classList.add('show');
       setTimeout(() => {
         if (id !== this.aiReqId) return;
-        const best = this.engine.getBestMove(this.elo);
-        document.getElementById('ai-badge').classList.remove('show');
-        if (best && this.engine.status.state === 'playing') this._executeMove(best);
-      }, 290);
+        this.ai.compute(this.engine, this.elo, (best) => {
+          if (id !== this.aiReqId) return;
+          document.getElementById('ai-badge').classList.remove('show');
+          if (best && this.engine.status.state === 'playing' && this.replayPly === null) {
+            this._executeMove(best);
+          }
+        });
+      }, 220);
     }
 
     /* ------------------ INPUT & RAYCASTING ------------------ */
@@ -2604,6 +3066,7 @@
       const dom = this.renderer.domElement, ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
       dom.addEventListener('pointerup', (e) => {
         if (this.orbit.dragMoved > 10) return;
+        if (this.replayPly !== null) { this._banner('Replay Mode — Click "Back to Live"', 'info', 1500); return; }
         if (this.isBusy || this.pendingPromo || this.engine.status.state !== 'playing') return;
         if (this.mode === 'ai' && this.engine.turn === this.aiColor) return;
 
@@ -2631,6 +3094,7 @@
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         if (!this.kingExplode) this.setCameraPreset(this.camPreset);
+        this._updateEvalOpeningQuality();
       });
     }
 
@@ -2674,17 +3138,17 @@
       const baseTheta = (this.mode === 'ai' && this.playerColor === 'b') ? Math.PI : 0;
 
       if (preset === 'white') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.68) : 14.2;
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.66) : 14.2;
         this.orbit.setView(0, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
       } else if (preset === 'black') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.68) : 14.2;
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.75, 0.90, 0.66) : 14.2;
         this.orbit.setView(Math.PI, 0.80, Math.max(14.2, r), 44, new THREE.Vector3(0, 0.35, 0), false);
       } else if (preset === 'top3d') {
-        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.4, 0.92, 0.70) : 14.8;
+        const r = mob ? this.orbit.computeFitRadius(44, boardHalf + 0.4, 0.92, 0.68) : 14.8;
         this.orbit.setView(baseTheta, 0.22, Math.max(14.8, r), 44, new THREE.Vector3(0, 0, 0), false);
       } else if (preset === 'flat') {
         const fov = mob ? 34 : 26;
-        const r = this.orbit.computeFitRadius(fov, boardHalf + 0.16, mob ? 0.94 : 0.84, mob ? 0.68 : 0.84);
+        const r = this.orbit.computeFitRadius(fov, boardHalf + 0.16, mob ? 0.94 : 0.84, mob ? 0.66 : 0.84);
         this.orbit.setView(baseTheta, 0.03, r, fov, new THREE.Vector3(0, 0, 0), true);
       }
 
@@ -2700,73 +3164,73 @@
       document.getElementById('backdrop').classList.toggle('show', open && window.innerWidth <= 960);
     }
 
-    /* ------------------ SMART ANIMATED HINT (BOUNCE + FLOWING ORBS + ARROW) ------------------ */
+    /* ------------------ SMART NON-BLOCKING ANIMATED HINT ------------------ */
     showHint() {
-      if (this.isBusy || this.engine.status.state !== 'playing') return;
+      if (this.isBusy || this.replayPly !== null || this.engine.status.state !== 'playing') return;
       if (this.mode === 'ai' && this.engine.turn === this.aiColor) return;
       this._clearHint();
 
-      // Always calculate hint at strong 1600 ELO depth so advice is genuinely smart!
-      const best = this.engine.getBestMove(1600); if (!best) return;
-      this.hintMove = best;
-      this.sfx.hint();
+      this._banner('Calculating Best Move...', 'info', 900);
+      this.ai.compute(this.engine, 1600, (best) => {
+        if (!best || this.isBusy || this.replayPly !== null || this.engine.status.state !== 'playing') return;
+        this.hintMove = best;
+        this.sfx.hint();
 
-      const piece = this.engine.board[best.from.r][best.from.c];
-      const fromPos = this.rcToWorld(best.from.r, best.from.c);
-      const toPos = this.rcToWorld(best.to.r, best.to.c);
-      const isCap = !!best.capture;
-      const targetColor = isCap ? 0xff4757 : 0x22c55e;
+        const piece = this.engine.board[best.from.r][best.from.c];
+        const fromPos = this.rcToWorld(best.from.r, best.from.c);
+        const toPos = this.rcToWorld(best.to.r, best.to.c);
+        const isCap = !!best.capture, targetColor = isCap ? 0xff4757 : 0x22c55e;
 
-      const srcPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.36, side: THREE.DoubleSide }));
-      srcPlate.rotation.x = -Math.PI / 2; srcPlate.position.set(fromPos.x, this.TOP + 0.018, fromPos.z);
+        const srcPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.36, side: THREE.DoubleSide }));
+        srcPlate.rotation.x = -Math.PI / 2; srcPlate.position.set(fromPos.x, this.TOP + 0.018, fromPos.z);
 
-      const srcRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.50, 36), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
-      srcRing.rotation.x = -Math.PI / 2; srcRing.position.set(fromPos.x, this.TOP + 0.026, fromPos.z);
+        const srcRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.50, 32), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+        srcRing.rotation.x = -Math.PI / 2; srcRing.position.set(fromPos.x, this.TOP + 0.026, fromPos.z);
 
-      const srcWave = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.49, 36), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-      srcWave.rotation.x = -Math.PI / 2; srcWave.position.set(fromPos.x, this.TOP + 0.024, fromPos.z);
+        const srcWave = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.49, 32), new THREE.MeshBasicMaterial({ color: 0xf5c451, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+        srcWave.rotation.x = -Math.PI / 2; srcWave.position.set(fromPos.x, this.TOP + 0.024, fromPos.z);
 
-      const dstPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.40, side: THREE.DoubleSide }));
-      dstPlate.rotation.x = -Math.PI / 2; dstPlate.position.set(toPos.x, this.TOP + 0.019, toPos.z);
+        const dstPlate = new THREE.Mesh(new THREE.PlaneGeometry(this.SQ * 0.95, this.SQ * 0.95), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.40, side: THREE.DoubleSide }));
+        dstPlate.rotation.x = -Math.PI / 2; dstPlate.position.set(toPos.x, this.TOP + 0.019, toPos.z);
 
-      const dstRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.49, 36), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
-      dstRing.rotation.x = -Math.PI / 2; dstRing.position.set(toPos.x, this.TOP + 0.028, toPos.z);
+        const dstRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.49, 32), new THREE.MeshBasicMaterial({ color: targetColor, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
+        dstRing.rotation.x = -Math.PI / 2; dstRing.position.set(toPos.x, this.TOP + 0.028, toPos.z);
 
-      const dstDot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 28), new THREE.MeshBasicMaterial({ color: isCap ? 0xfda4af : 0x86efac, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
-      dstDot.rotation.x = -Math.PI / 2; dstDot.position.set(toPos.x, this.TOP + 0.030, toPos.z);
+        const dstDot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 24), new THREE.MeshBasicMaterial({ color: isCap ? 0xfda4af : 0x86efac, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+        dstDot.rotation.x = -Math.PI / 2; dstDot.position.set(toPos.x, this.TOP + 0.030, toPos.z);
 
-      const arrowGrp = new THREE.Group();
-      const arrowMat = new THREE.MeshStandardMaterial({ color: targetColor, emissive: targetColor, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.25 });
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 20), arrowMat); head.rotation.x = Math.PI; head.position.y = 0.22;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 16), arrowMat); stem.position.y = 0.56;
-      arrowGrp.add(head, stem); arrowGrp.position.set(toPos.x, this.TOP + 0.55, toPos.z);
+        const arrowGrp = new THREE.Group();
+        const arrowMat = new THREE.MeshStandardMaterial({ color: targetColor, emissive: targetColor, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.25 });
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 18), arrowMat); head.rotation.x = Math.PI; head.position.y = 0.22;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 14), arrowMat); stem.position.y = 0.56;
+        arrowGrp.add(head, stem); arrowGrp.position.set(toPos.x, this.TOP + 0.55, toPos.z);
 
-      const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
-      mid.y = this.TOP + Math.min(1.85, 0.55 + fromPos.distanceTo(toPos) * 0.22);
-      const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(fromPos.x, this.TOP + 0.26, fromPos.z), mid, new THREE.Vector3(toPos.x, this.TOP + 0.24, toPos.z)
-      );
-      const guideLine = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)),
-        new THREE.LineBasicMaterial({ color: isCap ? 0xfb7185 : 0x4ade80, transparent: true, opacity: 0.65 })
-      );
+        const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
+        mid.y = this.TOP + Math.min(1.85, 0.55 + fromPos.distanceTo(toPos) * 0.22);
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(fromPos.x, this.TOP + 0.26, fromPos.z), mid, new THREE.Vector3(toPos.x, this.TOP + 0.24, toPos.z)
+        );
+        const guideLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(curve.getPoints(24)),
+          new THREE.LineBasicMaterial({ color: isCap ? 0xfb7185 : 0x4ade80, transparent: true, opacity: 0.65 })
+        );
 
-      const orbs = [], orbGeo = new THREE.SphereGeometry(0.088, 14, 14);
-      for (let i = 0; i < 7; i++) {
-        const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : targetColor, transparent: true, opacity: 0.95 }));
-        this.hintGrp.add(orb); orbs.push(orb);
-      }
+        const orbs = [], orbGeo = new THREE.SphereGeometry(0.088, 12, 12);
+        for (let i = 0; i < 7; i++) {
+          const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : targetColor, transparent: true, opacity: 0.95 }));
+          this.hintGrp.add(orb); orbs.push(orb);
+        }
 
-      this.hintGrp.add(srcPlate, srcRing, srcWave, dstPlate, dstRing, dstDot, arrowGrp, guideLine);
+        this.hintGrp.add(srcPlate, srcRing, srcWave, dstPlate, dstRing, dstDot, arrowGrp, guideLine);
 
-      // Auto-select hinted piece so player can tap destination in 1 click!
-      this.selectedSq = { r: best.from.r, c: best.from.c };
-      this.validMoves = this.engine.getLegalMovesFor(best.from.r, best.from.c);
-      this._refreshMarkers();
+        this.selectedSq = { r: best.from.r, c: best.from.c };
+        this.validMoves = this.engine.getLegalMovesFor(best.from.r, best.from.c);
+        this._refreshMarkers();
 
-      this.hintAnim = { srcRing, srcWave, dstRing, dstDot, arrowGrp, curve, orbs, isCap };
-      const pName = piece ? PIECE_NAMES[piece.type] : 'Piece';
-      this._banner(`Hint: ${pName} ${FILES[best.from.c]}${8 - best.from.r} ${isCap ? '×' : '→'} ${FILES[best.to.c]}${8 - best.to.r}`, 'hint', 3400);
+        this.hintAnim = { srcRing, srcWave, dstRing, dstDot, arrowGrp, curve, orbs, isCap };
+        const pName = piece ? PIECE_NAMES[piece.type] : 'Piece';
+        this._banner(`Hint: ${pName} ${FILES[best.from.c]}${8 - best.from.r} ${isCap ? '×' : '→'} ${FILES[best.to.c]}${8 - best.to.r}`, 'hint', 3400);
+      });
     }
 
     copyPGN() {
@@ -2785,16 +3249,21 @@
 
     undo() {
       if (this.moveAnims.length) return;
-      this.aiReqId++; document.getElementById('ai-badge').classList.remove('show'); document.getElementById('gameover-modal').classList.remove('show');
+      this.aiReqId++; this.ai.cancelAll();
+      if (this.replayPly !== null) this.exitReplay();
+      document.getElementById('ai-badge').classList.remove('show'); document.getElementById('gameover-modal').classList.remove('show');
       this.isBusy = false; this.selectedSq = null; this.validMoves = []; this._clearHint();
       if (this.mode === 'ai' && this.engine.turn === this.playerColor && this.engine.history.length >= 2) {
         this.engine.undo(); this.engine.undo();
       } else this.engine.undo();
-      this._syncPieces(); this._updateUI();
+      this._syncPieces(); this._updateUI(); this._saveState();
     }
 
     newGame() {
-      this.aiReqId++; document.getElementById('ai-badge').classList.remove('show');
+      this.aiReqId++; this.ai.cancelAll();
+      this.replayPly = null;
+      document.getElementById('replay-banner').classList.remove('show');
+      document.getElementById('ai-badge').classList.remove('show');
       document.getElementById('gameover-modal').classList.remove('show'); document.getElementById('promo-modal').classList.remove('show');
       this.pendingPromo = null; this.isBusy = false; this.selectedSq = null; this.validMoves = []; this.moveAnims = [];
       this._clearHint();
@@ -2804,9 +3273,23 @@
 
       if (!this.flatMode) this.setCameraPreset(this.mode === 'ai' && this.playerColor === 'b' ? 'black' : 'white');
       else this.setCameraPreset('flat');
-      this._updateUI();
+      this._updateUI(); this._saveState();
 
       if (this.mode === 'ai' && this.aiColor === 'w') this._runAI();
+    }
+
+    _syncUIControls() {
+      document.getElementById('mode-ai').classList.toggle('active', this.mode === 'ai');
+      document.getElementById('mode-pvp').classList.toggle('active', this.mode === 'pvp');
+      document.getElementById('ai-options-box').style.display = this.mode === 'ai' ? 'block' : 'none';
+      document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('active', x.dataset.side === this.playerColor));
+      document.querySelectorAll('[data-elo]').forEach(x => x.classList.toggle('active', Number(x.dataset.elo) === this.elo));
+      document.getElementById('elo-label').textContent = `${this.elo} • ${(ELO_TIERS[this.elo] || ELO_TIERS[1200]).name}`;
+      document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('active', x.dataset.theme === this.boardTheme));
+      document.getElementById('theme-label').textContent = (THEME_SPECS[this.boardTheme] || THEME_SPECS.royal).label;
+      document.querySelectorAll('[data-time]').forEach(x => x.classList.toggle('active', Number(x.dataset.time) === this.baseTime));
+      document.getElementById('chk-autoflip').checked = this.autoFlip;
+      document.getElementById('chk-radar').checked = this.threatRadar;
     }
 
     _bindUI() {
@@ -2819,11 +3302,21 @@
       document.getElementById('backdrop').onclick = closeSB;
       document.getElementById('m-menu').onclick = () => this._setSidebarOpen(true);
 
+      document.getElementById('btn-theme-mode').onclick = () => this._applyUIMode(this.uiMode === 'dark' ? 'light' : 'dark');
+      document.querySelectorAll('[data-ui-mode]').forEach(b => {
+        b.onclick = () => this._applyUIMode(b.dataset.uiMode);
+      });
+
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           const go = document.getElementById('gameover-modal');
           if (go.classList.contains('show')) { go.classList.remove('show'); this.orbit.locked = false; }
           else toggleSB();
+        } else if (e.key === 'ArrowLeft' && this.engine.history.length) {
+          const cur = this.replayPly === null ? this.engine.history.length : this.replayPly;
+          this.setReplayPly(cur - 1);
+        } else if (e.key === 'ArrowRight' && this.replayPly !== null) {
+          this.setReplayPly(this.replayPly + 1);
         }
       });
 
@@ -2837,17 +3330,14 @@
       document.getElementById('mode-ai').onclick = () => setMode('ai');
       document.getElementById('mode-pvp').onclick = () => setMode('pvp');
 
-      // Play as White / Black
       document.querySelectorAll('[data-side]').forEach(b => {
         b.onclick = () => {
-          this.playerColor = b.dataset.side;
-          this.aiColor = this.playerColor === 'w' ? 'b' : 'w';
+          this.playerColor = b.dataset.side; this.aiColor = this.playerColor === 'w' ? 'b' : 'w';
           document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('active', x === b));
           this.newGame(); closeOnMob();
         };
       });
 
-      // ELO Rating Selector (400 - 2000)
       document.querySelectorAll('[data-elo]').forEach(b => {
         b.onclick = () => {
           this.elo = Number(b.dataset.elo);
@@ -2855,32 +3345,31 @@
           document.getElementById('elo-label').textContent = `${this.elo} • ${tier.name}`;
           document.querySelectorAll('[data-elo]').forEach(x => x.classList.toggle('active', x === b));
           this._banner(`AI Set: ${this.elo} ELO (${tier.name})`, 'info', 1600);
+          this._saveState();
         };
       });
 
-      // Live Board Theme Swatches (5 Themes)
       document.querySelectorAll('[data-theme]').forEach(b => {
         b.onclick = () => {
           this.boardTheme = b.dataset.theme;
-          document.getElementById('theme-label').textContent = BOARD_THEME_NAMES[this.boardTheme] || this.boardTheme;
           document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('active', x === b));
-          this._applyBoardTheme();
+          this._applyBoardTheme(); this._saveState();
         };
       });
 
-      // Camera View Presets
       document.querySelectorAll('[data-cam]').forEach(b => {
-        b.onclick = () => { this.setCameraPreset(b.dataset.cam); closeOnMob(); };
+        b.onclick = () => { this.setCameraPreset(b.dataset.cam); this._saveState(); closeOnMob(); };
       });
       const toggleFlat = () => {
         const back3D = (this.mode === 'ai' && this.playerColor === 'b') ? 'black' : 'white';
         this.setCameraPreset(this.flatMode ? back3D : 'flat');
+        this._saveState();
       };
       document.getElementById('btn-top-quick').onclick = toggleFlat;
       document.getElementById('m-top').onclick = toggleFlat;
 
-      document.getElementById('chk-autoflip').onchange = (e) => { this.autoFlip = e.target.checked; };
-      document.getElementById('chk-radar').onchange = (e) => { this.threatRadar = e.target.checked; this._refreshRadar(); };
+      document.getElementById('chk-autoflip').onchange = (e) => { this.autoFlip = e.target.checked; this._saveState(); };
+      document.getElementById('chk-radar').onchange = (e) => { this.threatRadar = e.target.checked; this._refreshRadar(); this._saveState(); };
 
       document.querySelectorAll('[data-time]').forEach(b => {
         b.onclick = () => { this.baseTime = Number(b.dataset.time); document.querySelectorAll('[data-time]').forEach(x => x.classList.toggle('active', x === b)); this.newGame(); };
@@ -2893,6 +3382,12 @@
         sBtn.innerHTML = this.sfx.enabled ? ICONS.soundOn : ICONS.soundOff;
         sBtn.classList.toggle('active', this.sfx.enabled);
       };
+
+      document.getElementById('rep-first').onclick = () => this.setReplayPly(0);
+      document.getElementById('rep-prev').onclick = () => { const cur = this.replayPly === null ? this.engine.history.length : this.replayPly; this.setReplayPly(cur - 1); };
+      document.getElementById('rep-next').onclick = () => { if (this.replayPly !== null) this.setReplayPly(this.replayPly + 1); };
+      document.getElementById('rep-last').onclick = () => this.exitReplay();
+      document.getElementById('btn-replay-live').onclick = () => this.exitReplay();
 
       document.getElementById('btn-undo').onclick = () => this.undo();
       document.getElementById('m-undo').onclick = () => this.undo();
@@ -2916,28 +3411,54 @@
       document.getElementById('go-badge').innerHTML = winner ? ICONS.trophy : ICONS.draw;
       document.getElementById('go-title').textContent = winner ? (reason === 'Checkmate' ? 'CHECKMATE!' : 'TIME OUT!') : 'MATCH DRAW';
       document.getElementById('go-sub').textContent = winner ? `${winner === 'w' ? 'White' : 'Black'} wins by ${reason}!` : `Game drawn — ${reason}.`;
+      const acc = this.engine.getAccuracy();
+      document.getElementById('go-acc-w').textContent = acc.w !== null ? `${acc.w}%` : '—';
+      document.getElementById('go-acc-b').textContent = acc.b !== null ? `${acc.b}%` : '—';
+      document.getElementById('go-acc-w-bar').style.width = `${acc.w || 0}%`;
+      document.getElementById('go-acc-b-bar').style.width = `${acc.b || 0}%`;
       document.getElementById('gameover-modal').classList.add('show');
     }
 
     _fmtTime(sec) { const s = Math.max(0, Math.ceil(sec)); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
 
-    _updateEvalAndOpening() {
-      // 1. Live Eval Bar
-      const cp = this.engine.evaluate(), pawns = cp / 100;
+    _updateEvalOpeningQuality() {
+      const viewBoard = this.replayPly !== null ? this.engine.getBoardAtPly(this.replayPly) : this.engine.board;
+      const cp = this.engine.evaluate(viewBoard), pawns = cp / 100;
       let pct = 50 + (50 * (2 / (1 + Math.exp(-pawns * 0.35)) - 1));
-      if (this.engine.status.state === 'checkmate') pct = this.engine.status.winner === 'w' ? 100 : 0;
+      if (this.replayPly === null && this.engine.status.state === 'checkmate') pct = this.engine.status.winner === 'w' ? 100 : 0;
       pct = Math.max(4, Math.min(96, pct));
-      const fill = document.getElementById('eval-fill');
-      fill.style.height = `${pct}%`;
-      fill.style.width = `${pct}%`;
-      document.getElementById('eval-num').textContent = this.engine.status.state === 'checkmate' ? 'M#' : `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
 
-      // 2. Live Opening Name Detector
-      const detected = detectOpening(this.engine.history);
+      const fill = document.getElementById('eval-fill');
+      if (window.innerWidth <= 960) {
+        fill.style.width = `${pct}%`;
+        fill.style.height = '100%';
+      } else {
+        fill.style.height = `${pct}%`;
+        fill.style.width = '100%';
+      }
+      document.getElementById('eval-num').textContent = (this.replayPly === null && this.engine.status.state === 'checkmate') ? 'M#' : `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
+
+      const histSlice = this.replayPly !== null ? this.engine.history.slice(0, this.replayPly) : this.engine.history;
+      const detected = detectOpening(histSlice);
       if (detected) this.lastOpening = detected;
-      const pill = document.getElementById('opening-pill');
+      else if (histSlice.length === 0) this.lastOpening = 'Starting Position';
       document.getElementById('opening-name').textContent = this.lastOpening;
-      pill.classList.toggle('detected', this.lastOpening !== 'Starting Position');
+      document.getElementById('opening-pill').classList.toggle('detected', this.lastOpening !== 'Starting Position');
+
+      const qPill = document.getElementById('quality-pill');
+      const lastSnap = histSlice.length ? histSlice[histSlice.length - 1] : null;
+      if (lastSnap && lastSnap.quality) {
+        document.getElementById('quality-text').textContent = `${lastSnap.san} • ${lastSnap.quality.label}`;
+        qPill.className = `quality-pill show ${lastSnap.quality.code}`;
+      } else {
+        qPill.className = 'quality-pill';
+      }
+
+      const acc = this.engine.getAccuracy();
+      document.getElementById('acc-w-val').textContent = acc.w !== null ? `${acc.w}%` : '—';
+      document.getElementById('acc-b-val').textContent = acc.b !== null ? `${acc.b}%` : '—';
+      document.getElementById('acc-w-bar').style.width = `${acc.w || 0}%`;
+      document.getElementById('acc-b-bar').style.width = `${acc.b || 0}%`;
     }
 
     _updateUI() {
@@ -2963,25 +3484,43 @@
       aw.style.display = diff > 0 ? 'inline-block' : 'none'; ab.style.display = diff < 0 ? 'inline-block' : 'none';
       if (diff > 0) aw.textContent = `+${diff}`; if (diff < 0) ab.textContent = `+${-diff}`;
 
+      const h = this.engine.history, total = h.length;
+      const curPly = this.replayPly === null ? total : this.replayPly;
+      document.getElementById('rep-first').disabled = total === 0 || curPly <= 0;
+      document.getElementById('rep-prev').disabled = total === 0 || curPly <= 0;
+      document.getElementById('rep-next').disabled = this.replayPly === null;
+      document.getElementById('rep-last').disabled = this.replayPly === null;
+
       const hg = document.getElementById('history-grid'); hg.innerHTML = '';
-      const h = this.engine.history;
-      document.getElementById('move-count').textContent = `${h.length} moves`;
-      for (let i = 0; i < h.length; i += 2) {
+      document.getElementById('move-count').textContent = `${total} moves`;
+      const makeMoveCell = (idx) => {
+        const snap = h[idx], cell = document.createElement('div');
+        const isRep = this.replayPly === idx + 1;
+        const isLat = this.replayPly === null && idx === total - 1;
+        cell.className = 'h-move' + (isRep ? ' replaying' : isLat ? ' latest' : '');
+        const dot = snap.quality ? `<span class="q-dot ${snap.quality.code}" title="${snap.quality.label}"></span>` : '';
+        cell.innerHTML = `<span>${snap.san}</span>${dot}`;
+        cell.onclick = () => this.setReplayPly(idx + 1);
+        return cell;
+      };
+      for (let i = 0; i < total; i += 2) {
         const n = document.createElement('div'); n.className = 'h-num'; n.textContent = `${Math.floor(i/2)+1}.`; hg.appendChild(n);
-        const w = document.createElement('div'); w.className = 'h-move' + (i === h.length - 1 ? ' latest' : ''); w.textContent = h[i].san; hg.appendChild(w);
-        const b = document.createElement('div'); if (h[i+1]) { b.className = 'h-move' + (i+1 === h.length - 1 ? ' latest' : ''); b.textContent = h[i+1].san; } hg.appendChild(b);
+        hg.appendChild(makeMoveCell(i));
+        if (h[i+1]) hg.appendChild(makeMoveCell(i+1));
+        else hg.appendChild(document.createElement('div'));
       }
-      hg.scrollTop = hg.scrollHeight;
-      this._updateEvalAndOpening();
+      if (this.replayPly === null) hg.scrollTop = hg.scrollHeight;
+      this._updateEvalOpeningQuality();
     }
 
-    /* ------------------ RENDER LOOP ------------------ */
+    /* ------------------ SMART AUTO-PAUSING RENDER LOOP ------------------ */
     _loop() {
-      requestAnimationFrame(() => this._loop());
+      if (this.tabPaused) return;
+      this.rafId = requestAnimationFrame(() => this._loop());
       const rawDt = Math.min(this.clock.getDelta(), 0.05), dt = rawDt * this.timeScale, t = this.clock.elapsedTime;
       if (this.timeScale < 1) this.timeScale = Math.min(1, this.timeScale + rawDt * 0.52);
 
-      if (this.baseTime > 0 && this.timerRunning && this.engine.status.state === 'playing' && !this.pendingPromo) {
+      if (this.baseTime > 0 && this.timerRunning && this.replayPly === null && this.engine.status.state === 'playing' && !this.pendingPromo) {
         const c = this.engine.turn;
         this.timers[c] -= rawDt;
         document.getElementById(`time-${c}`).textContent = this._fmtTime(this.timers[c]);
@@ -2989,16 +3528,15 @@
         if (this.timers[c] <= 0) {
           this.timers[c] = 0; const winner = c === 'w' ? 'b' : 'w';
           this.engine.status = { state: 'timeout', winner, reason: 'Time Out' };
-          this._triggerKingExplosion(c, winner); this._updateUI();
+          this._triggerKingExplosion(c, winner); this._updateUI(); this._saveState();
         }
       }
 
       if (this.dust && this.dust.visible) this.dust.rotation.y = t * 0.025;
 
-      // Piece Levitation + Hinted Goti Up-Down Bounce
       this.pieceMeshes.forEach(mesh => {
         const isHintSrc = this.hintMove && mesh.userData.r === this.hintMove.from.r && mesh.userData.c === this.hintMove.from.c;
-        const isSel = this.selectedSq && mesh.userData.r === this.selectedSq.r && mesh.userData.c === this.selectedSq.c;
+        const isSel = this.replayPly === null && this.selectedSq && mesh.userData.r === this.selectedSq.r && mesh.userData.c === this.selectedSq.c;
         const moving = this.moveAnims.some(a => a.mesh === mesh);
 
         if (!moving && !(this.kingExplode && this.kingExplode.kMesh === mesh)) {
@@ -3015,22 +3553,18 @@
         }
       });
 
-      // Animate Threat Radar Pulsing Orange Rings
       const radarS = 1 + Math.sin(t * 6.5) * 0.08;
       this.radarGrp.children.forEach(r => { r.scale.set(radarS, radarS, 1); r.material.opacity = 0.55 + Math.abs(Math.sin(t * 4.5)) * 0.4; });
 
-      // Animate Hint Halo, Flowing Orbs & Bobbing 3D Arrow
       if (this.hintAnim) {
         const ha = this.hintAnim;
         const p1 = 1 + Math.sin(t * 6.0) * 0.10; ha.srcRing.scale.set(p1, p1, 1);
         const wp = (t * 1.15) % 1; ha.srcWave.scale.set(0.95 + wp * 0.65, 0.95 + wp * 0.65, 1); ha.srcWave.material.opacity = (1 - wp) * 0.85;
         const p2 = 1 + Math.sin(t * 7.2) * 0.12; ha.dstRing.scale.set(p2, p2, 1);
         const dp = 0.85 + Math.abs(Math.sin(t * 5.0)) * 0.35; ha.dstDot.scale.set(dp, dp, 1);
-
         const baseArrowY = ha.isCap ? (this.flatMode ? 0.38 : 1.45) : (this.flatMode ? 0.32 : 0.42);
         ha.arrowGrp.position.y = this.TOP + baseArrowY + Math.abs(Math.sin(t * 5.2)) * 0.42;
         ha.arrowGrp.rotation.y = t * 2.4;
-
         for (let i = 0; i < ha.orbs.length; i++) {
           const u = ((i / ha.orbs.length) + t * 0.65) % 1;
           ha.curve.getPoint(u, ha.orbs[i].position);
@@ -3066,7 +3600,10 @@
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i]; pt.age += dt;
-        if (!pt.persist && pt.age >= pt.life) { this.fxGrp.remove(pt.mesh); this.particles.splice(i, 1); continue; }
+        if (!pt.persist && pt.age >= pt.life) {
+          this.fxGrp.remove(pt.mesh);
+          this.particles.splice(i, 1); continue;
+        }
         pt.vel.y -= 17.5 * dt;
         pt.mesh.position.addScaledVector(pt.vel, dt);
         pt.mesh.rotation.x += pt.rot.x * dt; pt.mesh.rotation.y += pt.rot.y * dt; pt.mesh.rotation.z += pt.rot.z * dt;
@@ -3081,13 +3618,13 @@
 
       for (let i = this.shockwaves.length - 1; i >= 0; i--) {
         const sw = this.shockwaves[i]; sw.age += rawDt; const p = sw.age / sw.dur;
-        if (p >= 1) { this.fxGrp.remove(sw.mesh); this.shockwaves.splice(i, 1); }
+        if (p >= 1) { this.fxGrp.remove(sw.mesh); this._disposeMat(sw.mesh.material); this.shockwaves.splice(i, 1); }
         else { const s = 1 + (sw.maxScale - 1) * (1 - Math.pow(1 - p, 3)); sw.mesh.scale.set(s, s, 1); sw.mesh.material.opacity = (1 - p) * 0.9; }
       }
 
       for (let i = this.beams.length - 1; i >= 0; i--) {
         const b = this.beams[i]; b.age += rawDt; const p = b.age / b.dur;
-        if (p >= 1) { this.fxGrp.remove(b.mesh); this.beams.splice(i, 1); }
+        if (p >= 1) { this.fxGrp.remove(b.mesh); this._disposeMat(b.mesh.material); this.beams.splice(i, 1); }
         else { b.mesh.rotation.y += rawDt * 4; b.mesh.material.opacity = (1 - p) * 0.68; b.mesh.scale.set(1 - p * 0.6, 1, 1 - p * 0.6); }
       }
 
